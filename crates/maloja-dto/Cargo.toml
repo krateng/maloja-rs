@@ -1,5 +1,10 @@
 [package]
 name = "maloja-dto"
+description = """
+Definitions of data formats used to interact with Maloja servers, either via the web API or import / export files.
+These should guarantee you always send valid data and you can read all valid data from all versions of Maloja.
+In Theory. No guarantees.
+"""
 version = "0.1.0"
 edition = "2024"
 

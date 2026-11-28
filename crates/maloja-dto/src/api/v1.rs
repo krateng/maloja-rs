@@ -8,6 +8,7 @@ use crate::timestamp::MalojaTimestamp;
     derive(utoipa::IntoParams),
     into_params(parameter_in = Query)
 )]
+/// Query parameters or form data that can be submitted to the v1 API scrobble endpoint.
 pub struct SubmitScrobble {
     #[serde(alias = "artist", default)]
     // could be artist from multiple query arguments
@@ -38,6 +39,7 @@ pub struct SubmitScrobble {
     derive(utoipa::ToSchema)
 )]
 #[serde(untagged)]
+/// JSON Response from the v1 API scrobble endpoint
 pub enum ScrobbleResponse {
     Success(ScrobbleResponseSuccess),
     Error(ScrobbleResponseError)

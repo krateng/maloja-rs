@@ -12,6 +12,7 @@ use axum_extra::TypedHeader;
 use serde::Deserialize;
 use time::SignedDuration;
 use crate::AppState;
+use crate::database::repository::auth::auth_check::Permit;
 use crate::entity::ClientModel;
 use crate::server::notifications::Notification;
 use crate::server::pages::SharedPage;
@@ -38,7 +39,7 @@ pub async fn login(
     Query(params_login): Query<QueryLogin>,
     jar: CookieJar,
 ) -> Response {
-    if check_auth(jar.clone(), state.clone()).await {
+    if check_auth(jar.clone(), state.clone()).await.is_some() {
         // already logged in
         Redirect::to(&params_login.target.unwrap_or("/".to_owned())).into_response()
 
@@ -111,12 +112,13 @@ fn is_safe_target(target: &str) -> bool {
 pub async fn require_web_auth(
     State(state): State<AppState>,
     jar: CookieJar,
-    request: Request,
+    mut request: Request,
     next: Next,
 ) -> Response {
 
-    if check_auth(jar, state).await {
+    if let Some(permit) = check_auth(jar, state).await {
         // call route handler if logged in
+        request.extensions_mut().insert(permit);
         next.run(request).await
     }
     else {
@@ -136,13 +138,13 @@ pub async fn require_web_auth(
     }
 }
 
-async fn check_auth(jar: CookieJar, state: AppState) -> bool {
+async fn check_auth(jar: CookieJar, state: AppState) -> Option<Permit> {
     let session_cookie = jar.get(SESSION_COOKIE);
     if let Some(session_cookie) = session_cookie {
         let session_token = session_cookie.value().to_string();
-        state.db.authenticate_session(session_token).await.unwrap()
+        state.db.authenticate_session(session_token).await.ok()
     }
     else {
-        false
+        None
     }
 }
