@@ -2,7 +2,7 @@
 //! Permits cannot be constructed from anywhere else. All protected actions should require them (but
 //! need not consume them)
 use chrono::{Duration, TimeZone, Utc};
-use sea_orm::{Condition, EntityTrait, Set};
+use sea_orm::{Condition, EntityTrait, Iden, Set};
 use sea_orm::{ColumnTrait, IntoActiveModel};
 use sea_orm::QueryFilter;
 use crate::database::errors::MalojaError;
@@ -15,53 +15,126 @@ const WEB_SESSION_EXPIRY: Duration = Duration::days(30);
 const EXPIRY_REFRESH_THRESHOLD: Duration = Duration::days(2);
 const LAST_USED_REFRESH_THRESHOLD: Duration = Duration::seconds(30);
 
-
-#[derive(Clone)]
-pub struct Permit {
+/// Can only be acquired by try_into() towards it from an Authorization
+pub struct ScrobblePermit {
     _private: (),
-    grant: Grant,
+    client: Option<ClientModel>,
+}
+
+impl TryFrom<&Authorization> for ScrobblePermit {
+    type Error = MalojaError;
+
+    fn try_from(value: &Authorization) -> Result<Self, Self::Error> {
+        match &value.source {
+            AuthorizationSource::BrowserSession(client) => Ok(Self { _private: (), client: Some(client.clone()) }),
+            AuthorizationSource::APIKey(client) => Ok(Self { _private: (), client: Some(client.clone()) }),
+            AuthorizationSource::InternalImport => Ok(Self { _private: (), client: None }),
+            AuthorizationSource::InternalNewLogin => Err(MalojaError::AuthError { message: "Internal: Login is a special Auth Source only used to create the new session.".to_string() }),
+        }
+    }
+}
+
+/// Can only be acquired by try_into() towards it from an Authorization
+pub struct AdminActionPermit {
+    _private: (),
+}
+
+impl TryFrom<&Authorization> for AdminActionPermit {
+    type Error = MalojaError;
+
+    fn try_from(value: &Authorization) -> Result<Self, Self::Error> {
+        match value.source {
+            AuthorizationSource::BrowserSession(_) => Ok(Self { _private: () }),
+            AuthorizationSource::APIKey(_) => Err(MalojaError::AuthError { message: "API Keys cannot perform admin actions".to_string() }),
+            AuthorizationSource::InternalImport => Ok(Self { _private: () }),
+            AuthorizationSource::InternalNewLogin => Ok(Self { _private: () }),
+        }
+    }
 }
 
 #[derive(Clone)]
-enum Grant {
-    Session(ClientModel),
+pub struct Authorization {
+    _private: (),
+    source: AuthorizationSource,
+}
+
+#[derive(Clone)]
+enum AuthorizationSource {
+    BrowserSession(ClientModel),
     APIKey(ClientModel),
-    Import,
-    // tmp
-    NewLogin,
+    InternalImport,
+    InternalNewLogin,
 }
 
-impl Permit {
+impl Authorization {
     fn try_from_client(client: ClientModel) -> Result<Self, MalojaError> {
-        let principal = match client.client_type {
-            ClientType::Session => Ok(Grant::Session(client)),
-            ClientType::ApiKey => Ok(Grant::APIKey(client)),
+        match client.client_type {
+            ClientType::Session => Ok(Authorization { _private: (), source: AuthorizationSource::BrowserSession(client) }),
+            ClientType::ApiKey => Ok(Authorization { _private: (), source: AuthorizationSource::APIKey(client) } ),
             ClientType::Imported => Err(MalojaError::AuthError { message: "Imported keys cannot be used before being assigned a role.".to_string() }),
-        };
-        Ok(Self {
-            _private: (),
-            grant: principal?
-        })
+        }
+    }
+    
+    #[deprecated]
+    pub fn tmp_for_import() -> Self {
+        Self { _private: (), source: AuthorizationSource::InternalImport }
     }
 
-    // TODO: these are public for now, refactor code to protect these as well for max security
-    // for now just check their usages, unlikely to accidentally call those in more places
-    pub fn from_import() -> Self {
-        Self {
-            _private: (),
-            grant: Grant::Import,
-        }
-    }
-    pub fn from_new_login() -> Self {
-        Self {
-            _private: (),
-            grant: Grant::NewLogin,
-        }
+    #[deprecated]
+    pub fn tmp_for_login() -> Self {
+        Self { _private: (), source: AuthorizationSource::InternalNewLogin }
     }
 }
+
+
+
+
+// old system
+// #[derive(Clone)]
+// pub struct Permit {
+//     _private: (),
+//     grant: Grant,
+// }
+// 
+// #[derive(Clone)]
+// enum Grant {
+//     Session(ClientModel),
+//     APIKey(ClientModel),
+//     Import,
+//     // tmp
+//     NewLogin,
+// }
+// 
+// impl Permit {
+//     fn try_from_client(client: ClientModel) -> Result<Self, MalojaError> {
+//         let principal = match client.client_type {
+//             ClientType::Session => Ok(Grant::Session(client)),
+//             ClientType::ApiKey => Ok(Grant::APIKey(client)),
+//             ClientType::Imported => Err(MalojaError::AuthError { message: "Imported keys cannot be used before being assigned a role.".to_string() }),
+//         };
+//         Ok(Self {
+//             _private: (),
+//             grant: principal?
+//         })
+//     }
+// 
+//     // for now just check their usages, unlikely to accidentally call those in more places
+//     pub fn from_import() -> Self {
+//         Self {
+//             _private: (),
+//             grant: Grant::Import,
+//         }
+//     }
+//     pub fn from_new_login() -> Self {
+//         Self {
+//             _private: (),
+//             grant: Grant::NewLogin,
+//         }
+//     }
+// }
 
 impl MalojaDB {
-    pub async fn authenticate_session(&self, session_token: String) -> Result<Permit, MalojaError> {
+    pub async fn authenticate_session(&self, session_token: String) -> Result<Authorization, MalojaError> {
         let hash = hash_token(session_token);
         let now = Utc::now();
         let c = Client::find()
@@ -82,10 +155,10 @@ impl MalojaDB {
                 client_active.last_used_at = Set(Some(now.timestamp()));
                 client_active.valid_until = Set(Some((now + WEB_SESSION_EXPIRY).timestamp()));
                 let updated = Client::update(client_active).exec(&self.connection).await?;
-                Permit::try_from_client(updated)
+                Authorization::try_from_client(updated)
             }
             else {
-                Permit::try_from_client(client)
+                Authorization::try_from_client(client)
             }
         }
         else {

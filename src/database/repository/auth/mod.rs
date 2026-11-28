@@ -6,7 +6,6 @@ use chrono::Utc;
 use crate::database::errors::MalojaError;
 use crate::database::repository::MalojaDB;
 use crate::entity::{Client, ClientActiveModel, ClientColumn, ClientModel, ClientType, Login, LoginActiveModel, Scrobble, ScrobbleColumn, Singleton, StoredPasswordHash};
-use auth_check::Permit;
 use sea_orm::{ColumnTrait, EntityTrait, IntoActiveModel};
 use sea_orm::{NotSet, QueryFilter, Set};
 use base64::engine::general_purpose;
@@ -14,6 +13,7 @@ use sea_orm::sea_query::{Condition, Query};
 use sha2::{Digest, Sha256};
 use rand::seq::IndexedRandom;
 use csscolorparser::NAMED_COLORS;
+use auth_check::{AdminActionPermit, Authorization};
 
 impl MalojaDB {
 
@@ -36,7 +36,7 @@ impl MalojaDB {
         })
     }
 
-    async fn create_client(&self, identifier: String, active: bool, created_at: Option<i64>, client_type: ClientType, custom_display: String, _permit: Permit) -> Result<(ClientModel, TokenResult), MalojaError> {
+    async fn create_client(&self, identifier: String, active: bool, created_at: Option<i64>, client_type: ClientType, custom_display: String, _permit: &AdminActionPermit) -> Result<(ClientModel, TokenResult), MalojaError> {
         let new = generate_token();
         let display = match client_type {
             ClientType::Session => custom_display,
@@ -65,13 +65,13 @@ impl MalojaDB {
         }
         else {
             let (client, _) = self.create_client(
-                identifier, false, Some(Utc::now().timestamp()), ClientType::Imported, "".to_owned(), Permit::from_import()
+                identifier, false, Some(Utc::now().timestamp()), ClientType::Imported, "".to_owned(), &(&Authorization::tmp_for_import()).try_into()?
             ).await?;
             Ok(client.id)
         }
     }
 
-    pub async fn create_api_key(&self, identifier: String, permit: Permit) -> Result<String, MalojaError> {
+    pub async fn create_api_key(&self, identifier: String, permit: &AdminActionPermit) -> Result<String, MalojaError> {
         let (_, token_result) = self.create_client(
             identifier, true, Some(Utc::now().timestamp()), ClientType::ApiKey, "".to_owned(), permit
         ).await?;
@@ -81,10 +81,12 @@ impl MalojaDB {
     // returns the session token
     pub async fn login(&self, session_id: Option<u32>, password: String, user_agent: Option<String>) -> Result<Option<String>, MalojaError> {
         let pw_correct = self.check_password(password).await?;
+        
+        let perm = (&Authorization::tmp_for_login()).try_into()?;
 
         if pw_correct {
             if let Some(session_id) = session_id {
-                let token = self.rotate_key(session_id, Some(true), Permit::from_new_login()).await?;
+                let token = self.rotate_key(session_id, Some(true), &perm).await?;
                 Ok(Some(token))
             }
             else {
@@ -97,7 +99,7 @@ impl MalojaDB {
                     Some(Utc::now().timestamp()),
                     ClientType::Session,
                     user_agent.unwrap_or("".to_owned()),
-                    Permit::from_new_login()
+                    &perm
                 ).await?;
                 Ok(Some(token_result.token))
             }
@@ -113,7 +115,7 @@ impl MalojaDB {
         Ok(login.password_hash.check_pw(&password))
     }
 
-    pub async fn set_password(&self, password: String, _permit: Permit) -> Result<(), MalojaError> {
+    pub async fn set_password(&self, password: String, _permit: &AdminActionPermit) -> Result<(), MalojaError> {
         let login = Login::find_by_id(Singleton::Only).one(&self.connection).await?;
         let login = login.ok_or(MalojaError::EntityNotFound { id: 1 })?;
         let hash = StoredPasswordHash::from_pw(&password)?;
@@ -151,7 +153,7 @@ impl MalojaDB {
 
 
 
-    pub async fn change_client_type(&self, client_id: u32, target_type: ClientType, _permit: Permit) -> Result<ClientModel, MalojaError> {
+    pub async fn change_client_type(&self, client_id: u32, target_type: ClientType, _permit: &AdminActionPermit) -> Result<ClientModel, MalojaError> {
         let client = Client::find_by_id(client_id).one(&self.connection).await?;
         if let Some(client) = client {
             let mut active = client.into_active_model();
@@ -164,7 +166,7 @@ impl MalojaDB {
         }
     }
 
-    pub async fn rotate_key(&self, client_id: u32, set_active: Option<bool>, _permit: Permit) -> Result<String, MalojaError> {
+    pub async fn rotate_key(&self, client_id: u32, set_active: Option<bool>, _permit: &AdminActionPermit) -> Result<String, MalojaError> {
         let client = Client::find_by_id(client_id).one(&self.connection).await?;
         if let Some(client) = client {
             let token = generate_token();
@@ -185,7 +187,7 @@ impl MalojaDB {
         }
     }
 
-    pub async fn clear_unused(&self, client_type: ClientType, _permit: Permit) -> Result<(), MalojaError> {
+    pub async fn clear_unused(&self, client_type: ClientType, _permit: &AdminActionPermit) -> Result<(), MalojaError> {
         let used_clients = Query::select().column(ScrobbleColumn::OriginClientId).from(Scrobble).and_where(ScrobbleColumn::OriginClientId.is_not_null()).to_owned();
 
         Client::delete_many()

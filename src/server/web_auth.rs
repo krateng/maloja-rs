@@ -12,7 +12,7 @@ use axum_extra::TypedHeader;
 use serde::Deserialize;
 use time::SignedDuration;
 use crate::AppState;
-use crate::database::repository::auth::auth_check::Permit;
+use crate::database::repository::auth::auth_check::Authorization;
 use crate::entity::ClientModel;
 use crate::server::notifications::Notification;
 use crate::server::pages::SharedPage;
@@ -116,9 +116,9 @@ pub async fn require_web_auth(
     next: Next,
 ) -> Response {
 
-    if let Some(permit) = check_auth(jar, state).await {
+    if let Some(auth) = check_auth(jar, state).await {
         // call route handler if logged in
-        request.extensions_mut().insert(permit);
+        request.extensions_mut().insert(auth);
         next.run(request).await
     }
     else {
@@ -138,7 +138,7 @@ pub async fn require_web_auth(
     }
 }
 
-async fn check_auth(jar: CookieJar, state: AppState) -> Option<Permit> {
+async fn check_auth(jar: CookieJar, state: AppState) -> Option<Authorization> {
     let session_cookie = jar.get(SESSION_COOKIE);
     if let Some(session_cookie) = session_cookie {
         let session_token = session_cookie.value().to_string();

@@ -11,8 +11,7 @@ use crate::configuration::app_state::AppState;
 use crate::database::repository::get_or_create::AttributedScrobbleWrite;
 use crate::entity::ArtistWriteContext;
 use maloja_dto::export::{MalojaExport, MalojaScrobbleOrigin};
-
-
+use crate::database::repository::auth::auth_check::Authorization;
 // TODO
 // we might want to rework this to not have the import itself call anything within the DB but just return
 // write / origin data and the db inserts it, for de-spaghettification
@@ -21,6 +20,8 @@ pub async fn import_maloja(file: PathBuf, state: &AppState) -> Result<(), Maloja
     info!("Importing from Maloja export {}. This could take a while...", display_path(&file));
 
     let parsed: MalojaExport = serde_json::from_reader(fs::File::open(file)?)?;
+
+    let auth = Authorization::tmp_for_import();
 
     let clients: HashSet<MalojaScrobbleOrigin> = parsed.scrobbles.iter().filter_map(|s| s.origin.clone()).collect();
     let mut client_map: HashMap<MalojaScrobbleOrigin, Option<u32>> = HashMap::new();
@@ -92,7 +93,7 @@ pub async fn import_maloja(file: PathBuf, state: &AppState) -> Result<(), Maloja
         })
         .collect();
 
-    state.db.create_scrobbles(scrobbles, false, false).await?;
+    state.db.create_scrobbles(scrobbles, false, false, &(&auth).try_into()?).await?;
 
     Ok(())
 }

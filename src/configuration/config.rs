@@ -74,6 +74,10 @@ pub struct MalojaConfig {
     /// How to format dates
     #[config(default = "%d. %b %Y %I:%M %p")]
     pub time_format: String,
+    /// Whether to allow JavaScript. Note that JS-free clients work regardless of this setting and
+    /// will fall back to the exact same behaviour as if this setting was set to false.
+    #[config(default = true)]
+    pub javascript_frontend: bool,
 }
 
 pub fn get_config_file_path(folders: &ApplicationFolders) -> PathBuf {
