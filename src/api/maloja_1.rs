@@ -9,7 +9,7 @@ use utoipa_axum::routes;
 use crate::configuration::app_state::AppState;
 use maloja_dto::api::v1::{SubmitScrobble, ScrobbleResponse, ScrobbleResponseSuccess, ScrobbleResponseError, ResponseTrack, ResponseWarning, ResponseErrorType, ResponseStatusFailed, ResponseStatusSucceeded, ResponseWarningOrErrorValue, ResponseError};
 use crate::database::errors::MalojaError;
-use crate::database::repository::get_or_create::AttributedScrobbleWrite;
+use crate::database::repository::auth::types::MalojaToken;
 use crate::entity::{AlbumRead, ArtistRead, TrackRead, ScrobbleRead, ScrobbleWrite as InternalScrobbleWrite, TrackWrite, AlbumWrite, ArtistWriteContext, ArtistReadContext};
 
 pub const API: ScrobbleAPI = ScrobbleAPI {
@@ -42,38 +42,40 @@ async fn scrobble(
     Query(scrobble): Query<SubmitScrobble>
 ) -> (StatusCode, Json<ScrobbleResponse>) {
     let fix = !scrobble.no_fix;
-    let scrobble: InternalScrobbleWrite = scrobble.into();
-    let attributed = AttributedScrobbleWrite { write: scrobble, client_id: None };
-    let result = state.db.create_scrobbles_return_reads(vec![attributed], true, fix).await;
+
+    let result: Result<_, MalojaError> = async {
+        let api_key = MalojaToken::from_str(&scrobble.apikey)?;
+        let auth = state.db.authenticate_session(api_key).await?;
+        let scrobble: InternalScrobbleWrite = scrobble.into();
+        let permit = (&auth).try_into()?;
+        let map  = state.db.submit_scrobbles(vec![scrobble], true, fix, &permit).await?;
+        let result = state.db.get_scrobbles_reads_from_creation_map(map).await?;
+        let only_scrobble = result.into_iter().next().ok_or(MalojaError::DatabaseError { message: "Successful scrobble did not return data".to_string() })?;
+        Ok(only_scrobble)
+    }.await;
 
     match result {
-        Ok(result) => {
-            if let Some(first) = result.into_iter().next() {
-                let artists = first.track.artists.into_iter().map(|a| a.name).collect::<Vec<_>>();
-                let title = first.track.title;
-                let response = ScrobbleResponseSuccess {
-                    status: ResponseStatusSucceeded::Success,
-                    track: ResponseTrack {
-                        artists: artists.clone(),
-                        title: title.clone(),
-                    },
-                    desc: format!(
-                        "Scrobbled {} by {}",
-                        title,
-                        artists.join(", ")
-                    ),
-                    warnings: None,
-                };
-                (StatusCode::OK, Json(ScrobbleResponse::Success(response)))
-            }
-            else {
-                return_error(None)
-            }
+        Ok(scrobble) => {
+            let artists = scrobble.track.artists.into_iter().map(|a| a.name).collect::<Vec<_>>();
+            let title = scrobble.track.title;
+            let response = ScrobbleResponseSuccess {
+                status: ResponseStatusSucceeded::Success,
+                track: ResponseTrack {
+                    artists: artists.clone(),
+                    title: title.clone(),
+                },
+                desc: format!(
+                    "Scrobbled {} by {}",
+                    title,
+                    artists.join(", ")
+                ),
+                warnings: None,
+            };
+            (StatusCode::OK, Json(ScrobbleResponse::Success(response)))
         }
-        Err(err) => {
-            return_error(Some(err))
-        }
+        Err(e) => return_error(Some(e))
     }
+
 }
 
 fn return_error(err: Option<MalojaError>) -> (StatusCode, Json<ScrobbleResponse>) {

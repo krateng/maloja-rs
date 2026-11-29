@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use itertools::{Either, Itertools};
 use sea_orm::sea_query::Expr;
 use crate::configuration::rules::apply_track_rules;
-use crate::database::repository::auth::auth_check::ScrobblePermit;
+use crate::database::repository::auth::auth_check::{AttributedScrobblePermit, ScrobblePermit};
 use crate::database::repository::MalojaDB;
 use crate::database::transform::writes_to_models::{album_write_to_model, artist_write_to_model, scrobble_write_to_model, track_write_to_model};
 use crate::entity::album::UniqueAlbum;
@@ -157,7 +157,7 @@ impl MalojaDB {
 
     #[allow(clippy::collapsible_else_if)]
     #[rustfmt::skip]
-    pub async fn get_or_create_artists(&self, input: Vec<ArtistWrite>, _permit: &ScrobblePermit) -> Result<HashMap<ArtistWrite, u32>, MalojaError> {
+    async fn get_or_create_artists(&self, input: Vec<ArtistWrite>, _permit: &ScrobblePermit) -> Result<HashMap<ArtistWrite, u32>, MalojaError> {
 
         let map_to_unique: HashMap<ArtistWrite, UniqueArtist> = input.into_iter()
             .map(|write| {
@@ -219,7 +219,9 @@ impl MalojaDB {
         txn.commit().await?;
 
         mark_db_write();
-        debug!("Inserted {:?} artists", amount_inserts);
+        if amount_inserts > &0 {
+            debug!("Inserted {:?} artists", amount_inserts);
+        }
         Ok(map_to_unique.into_iter().map(|(write, unique)| {
             (write, unique_map[&unique].1.expect("At this point no entities should be unresolved"))
         }).collect())
@@ -228,7 +230,7 @@ impl MalojaDB {
 
     #[allow(clippy::collapsible_else_if)]
     #[rustfmt::skip]
-    pub async fn get_or_create_albums(&self, input: Vec<AlbumWrite>, permit: &ScrobblePermit) -> Result<HashMap<AlbumWrite, u32>, MalojaError> {
+    async fn get_or_create_albums(&self, input: Vec<AlbumWrite>, permit: &ScrobblePermit) -> Result<HashMap<AlbumWrite, u32>, MalojaError> {
 
         let artist_writes: Vec<ArtistWrite> = input.iter().flat_map(|x| x.album_artists.clone().unwrap_or_else(Vec::new)).map(|x| x.into_artist_write()).collect();
         let artist_map = self.get_or_create_artists(artist_writes, permit).await?;
@@ -303,7 +305,9 @@ impl MalojaDB {
         txn.commit().await?;
 
         mark_db_write();
-        debug!("Inserted {:?} albums", amount_inserts);
+        if amount_inserts > &0 {
+            debug!("Inserted {:?} albums", amount_inserts);
+        }
         Ok(map_to_unique.into_iter().map(|(write, unique)| {
             (write, unique_map[&unique].1.expect("At this point no entities should be unresolved"))
         }).collect())
@@ -311,7 +315,7 @@ impl MalojaDB {
 
     #[allow(clippy::collapsible_else_if)]
     #[rustfmt::skip]
-    pub async fn get_or_create_tracks(&self, input: Vec<TrackWrite>, permit: &ScrobblePermit) -> Result<HashMap<TrackWrite, u32>, MalojaError> {
+    async fn get_or_create_tracks(&self, input: Vec<TrackWrite>, permit: &ScrobblePermit) -> Result<HashMap<TrackWrite, u32>, MalojaError> {
 
         let artist_writes: Vec<ArtistWrite> = input.iter().flat_map(|x| x.artists.clone().unwrap_or_else(Vec::new)).map(|x| x.into_artist_write()).collect();
         let album_writes: Vec<AlbumWrite> = input.iter().filter_map(|x| x.album.clone()).collect();
@@ -393,7 +397,9 @@ impl MalojaDB {
         txn.commit().await?;
 
         mark_db_write();
-        debug!("Inserted {:?} tracks", amount_inserts);
+        if amount_inserts > &0 {
+            debug!("Inserted {:?} tracks", amount_inserts);
+        }
         Ok(map_to_unique.into_iter().map(|(write, unique)| {
             (write, unique_map[&unique].1.expect("At this point no entities should be unresolved"))
         }).collect())
@@ -401,7 +407,9 @@ impl MalojaDB {
 
     #[allow(clippy::collapsible_else_if)]
     #[rustfmt::skip]
-    pub async fn create_scrobbles(&self, input: Vec<AttributedScrobbleWrite>, _fail_on_existing: bool, apply_rules: bool, permit: &ScrobblePermit) -> Result<HashMap<AttributedScrobbleWrite, i64>, MalojaError> {
+    // this only takes ScrobblePermit even tho it writes attributed scrobbles
+    // but its private so we're okay with that, cant think of a better way without reworking it all
+    async fn create_scrobbles(&self, input: Vec<AttributedScrobbleWrite>, _fail_on_existing: bool, apply_rules: bool, permit: &ScrobblePermit) -> Result<HashMap<AttributedScrobbleWrite, i64>, MalojaError> {
         // this one is a bit different that the other entity ones because we never supply a scrobblewrite
         // as part of another entity to either create or fetch - scrobbles are only ever created (or patched?)
 
@@ -445,16 +453,28 @@ impl MalojaDB {
         txn.commit().await?;
 
         mark_db_write();
-        debug!("Inserted {:?} Scrobbles", amount_inserts);
+        if amount_inserts > &0 {
+            debug!("Inserted {:?} scrobbles", amount_inserts);
+        }
         Ok(result)
     }
 
-    pub async fn create_scrobbles_return_reads(&self, input: Vec<AttributedScrobbleWrite>, _fail_on_existing: bool, apply_rules: bool, permit: &ScrobblePermit) -> Result<Vec<ScrobbleRead>, MalojaError> {
-        let map = self.create_scrobbles(input.clone(), _fail_on_existing, apply_rules, permit).await?;
-        let reads_map: HashMap<i64, ScrobbleRead> = self.resolve_scrobble_ids(map.values().cloned().collect()).await?;
+    pub async fn submit_scrobbles(&self, input: Vec<ScrobbleWrite>, fail_on_existing: bool, apply_rules: bool, permit: &ScrobblePermit) -> Result<HashMap<AttributedScrobbleWrite, i64>, MalojaError> {
+        let client = permit.get_client();
+        let client_id = client.map(|c| c.id);
+        let attributed = input.into_iter().map(|w| AttributedScrobbleWrite { write: w, client_id: client_id }).collect();
+        self.create_scrobbles(attributed, fail_on_existing, apply_rules, permit).await
+    }
+
+    pub async fn submit_attributed_scrobbles(&self, input: Vec<AttributedScrobbleWrite>, fail_on_existing: bool, apply_rules: bool, permit: &AttributedScrobblePermit) -> Result<HashMap<AttributedScrobbleWrite, i64>, MalojaError> {
+        self.create_scrobbles(input, fail_on_existing, apply_rules, &permit.into()).await
+    }
+
+    pub async fn get_scrobbles_reads_from_creation_map(&self, input: HashMap<AttributedScrobbleWrite, i64>) -> Result<Vec<ScrobbleRead>, MalojaError> {
+        let reads_map: HashMap<i64, ScrobbleRead> = self.resolve_scrobble_ids(input.values().cloned().collect()).await?;
         let mut reads = vec![];
-        for input_write in input {
-            let ts = map.get(&input_write).expect("Map should have all inputs");
+        for input_write in input.keys() {
+            let ts = input.get(&input_write).expect("Map should have all inputs");
             let read = reads_map.get(&ts).expect("Reads map should have all IDs");
             reads.push(read.to_owned());
         }
@@ -462,10 +482,12 @@ impl MalojaDB {
     }
 }
 
+// includes client_id directly
+// this should only be used by internals that skip permit check
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct AttributedScrobbleWrite {
-    pub(crate) write: ScrobbleWrite,
-    pub(crate) client_id: Option<u32>,
+    pub write: ScrobbleWrite,
+    pub client_id: Option<u32>,
 }
 
 

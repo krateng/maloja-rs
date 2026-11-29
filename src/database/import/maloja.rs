@@ -93,7 +93,7 @@ pub async fn import_maloja(file: PathBuf, state: &AppState) -> Result<(), Maloja
         })
         .collect();
 
-    state.db.create_scrobbles(scrobbles, false, false, &(&auth).try_into()?).await?;
+    state.db.submit_attributed_scrobbles(scrobbles, false, false, &(&auth).try_into()?).await?;
 
     Ok(())
 }

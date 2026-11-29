@@ -13,6 +13,7 @@ use serde::Deserialize;
 use time::SignedDuration;
 use crate::AppState;
 use crate::database::repository::auth::auth_check::Authorization;
+use crate::database::repository::auth::types::MalojaToken;
 use crate::entity::ClientModel;
 use crate::server::notifications::Notification;
 use crate::server::pages::SharedPage;
@@ -82,7 +83,7 @@ pub async fn post_login(
         };
         let r = Redirect::to(&target);
         let jar = CookieJar::new();
-        let cookie = Cookie::build((SESSION_COOKIE, session_token))
+        let cookie = Cookie::build((SESSION_COOKIE, session_token.show()))
             .http_only(true)
             .secure(true) // need to drop if anyone uses this without ssl rev proxy
             .same_site(SameSite::Strict)
@@ -141,7 +142,7 @@ pub async fn require_web_auth(
 async fn check_auth(jar: CookieJar, state: AppState) -> Option<Authorization> {
     let session_cookie = jar.get(SESSION_COOKIE);
     if let Some(session_cookie) = session_cookie {
-        let session_token = session_cookie.value().to_string();
+        let session_token = MalojaToken::from_str(session_cookie.value()).ok()?;
         state.db.authenticate_session(session_token).await.ok()
     }
     else {

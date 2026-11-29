@@ -6,7 +6,7 @@ use sea_orm::{Condition, EntityTrait, Iden, Set};
 use sea_orm::{ColumnTrait, IntoActiveModel};
 use sea_orm::QueryFilter;
 use crate::database::errors::MalojaError;
-use crate::database::repository::auth::hash_token;
+use crate::database::repository::auth::types::MalojaToken;
 use crate::database::repository::MalojaDB;
 use crate::entity::{Client, ClientColumn, ClientModel, ClientType};
 
@@ -21,6 +21,26 @@ pub struct ScrobblePermit {
     client: Option<ClientModel>,
 }
 
+impl ScrobblePermit {
+    pub fn get_client(&self) -> Option<ClientModel> {
+        self.client.clone()
+    }
+}
+
+// scrobbles with manually set origins; can be down converted into regular ScrobblePermit
+pub struct AttributedScrobblePermit {
+    _private: (),
+}
+
+impl From<&AttributedScrobblePermit> for ScrobblePermit {
+    fn from(value: &AttributedScrobblePermit) -> Self {
+        Self {
+            _private: (),
+            client: None,
+        }
+    }
+}
+
 impl TryFrom<&Authorization> for ScrobblePermit {
     type Error = MalojaError;
 
@@ -29,7 +49,18 @@ impl TryFrom<&Authorization> for ScrobblePermit {
             AuthorizationSource::BrowserSession(client) => Ok(Self { _private: (), client: Some(client.clone()) }),
             AuthorizationSource::APIKey(client) => Ok(Self { _private: (), client: Some(client.clone()) }),
             AuthorizationSource::InternalImport => Ok(Self { _private: (), client: None }),
-            AuthorizationSource::InternalNewLogin => Err(MalojaError::AuthError { message: "Internal: Login is a special Auth Source only used to create the new session.".to_string() }),
+            AuthorizationSource::InternalNewLogin => Err(MalojaError::PermissionError { message: "Internal: Login is a special Auth Source only used to create the new session.".to_string() }),
+        }
+    }
+}
+
+impl TryFrom<&Authorization> for AttributedScrobblePermit {
+    type Error = MalojaError;
+
+    fn try_from(value: &Authorization) -> Result<Self, Self::Error> {
+        match &value.source {
+            AuthorizationSource::InternalImport => Ok(Self { _private: () }),
+            _ => Err(MalojaError::PermissionError { message: "Internal: Scrobbling with arbitrary clients is only possible for the import process.".to_string() }),
         }
     }
 }
@@ -45,7 +76,7 @@ impl TryFrom<&Authorization> for AdminActionPermit {
     fn try_from(value: &Authorization) -> Result<Self, Self::Error> {
         match value.source {
             AuthorizationSource::BrowserSession(_) => Ok(Self { _private: () }),
-            AuthorizationSource::APIKey(_) => Err(MalojaError::AuthError { message: "API Keys cannot perform admin actions".to_string() }),
+            AuthorizationSource::APIKey(_) => Err(MalojaError::PermissionError { message: "API Keys cannot perform admin actions".to_string() }),
             AuthorizationSource::InternalImport => Ok(Self { _private: () }),
             AuthorizationSource::InternalNewLogin => Ok(Self { _private: () }),
         }
@@ -71,10 +102,10 @@ impl Authorization {
         match client.client_type {
             ClientType::Session => Ok(Authorization { _private: (), source: AuthorizationSource::BrowserSession(client) }),
             ClientType::ApiKey => Ok(Authorization { _private: (), source: AuthorizationSource::APIKey(client) } ),
-            ClientType::Imported => Err(MalojaError::AuthError { message: "Imported keys cannot be used before being assigned a role.".to_string() }),
+            ClientType::Imported => Err(MalojaError::PermissionError { message: "Imported keys cannot be used before being assigned a role.".to_string() }),
         }
     }
-    
+
     #[deprecated]
     pub fn tmp_for_import() -> Self {
         Self { _private: (), source: AuthorizationSource::InternalImport }
@@ -95,7 +126,7 @@ impl Authorization {
 //     _private: (),
 //     grant: Grant,
 // }
-// 
+//
 // #[derive(Clone)]
 // enum Grant {
 //     Session(ClientModel),
@@ -104,7 +135,7 @@ impl Authorization {
 //     // tmp
 //     NewLogin,
 // }
-// 
+//
 // impl Permit {
 //     fn try_from_client(client: ClientModel) -> Result<Self, MalojaError> {
 //         let principal = match client.client_type {
@@ -117,7 +148,7 @@ impl Authorization {
 //             grant: principal?
 //         })
 //     }
-// 
+//
 //     // for now just check their usages, unlikely to accidentally call those in more places
 //     pub fn from_import() -> Self {
 //         Self {
@@ -134,8 +165,8 @@ impl Authorization {
 // }
 
 impl MalojaDB {
-    pub async fn authenticate_session(&self, session_token: String) -> Result<Authorization, MalojaError> {
-        let hash = hash_token(session_token);
+    pub async fn authenticate_session(&self, session_token: MalojaToken) -> Result<Authorization, MalojaError> {
+        let hash = session_token.hash();
         let now = Utc::now();
         let c = Client::find()
             .filter(ClientColumn::ClientType.eq(ClientType::Session))

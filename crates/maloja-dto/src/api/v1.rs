@@ -10,6 +10,9 @@ use crate::timestamp::MalojaTimestamp;
 )]
 /// Query parameters or form data that can be submitted to the v1 API scrobble endpoint.
 pub struct SubmitScrobble {
+    #[serde(alias = "key")]
+    // TODO: this was also possible to do via session header?
+    pub apikey: String,
     #[serde(alias = "artist", default)]
     // could be artist from multiple query arguments
     pub artists: Option<Vec<String>>,

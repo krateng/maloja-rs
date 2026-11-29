@@ -1,4 +1,5 @@
 pub mod auth_check;
+pub mod types;
 
 use std::sync::LazyLock;
 use base64::Engine;
@@ -14,6 +15,7 @@ use sha2::{Digest, Sha256};
 use rand::seq::IndexedRandom;
 use csscolorparser::NAMED_COLORS;
 use auth_check::{AdminActionPermit, Authorization};
+use crate::database::repository::auth::types::MalojaToken;
 
 impl MalojaDB {
 
@@ -36,11 +38,14 @@ impl MalojaDB {
         })
     }
 
-    async fn create_client(&self, identifier: String, active: bool, created_at: Option<i64>, client_type: ClientType, custom_display: String, _permit: &AdminActionPermit) -> Result<(ClientModel, TokenResult), MalojaError> {
-        let new = generate_token();
+    // new clients
+
+    async fn create_client(&self, identifier: String, active: bool, created_at: Option<i64>, client_type: ClientType, custom_display: String, _permit: &AdminActionPermit) -> Result<(ClientModel, MalojaToken), MalojaError> {
+        let token = MalojaToken::generate_new();
+
         let display = match client_type {
             ClientType::Session => custom_display,
-            ClientType::ApiKey => new.token_display.to_owned(),
+            ClientType::ApiKey => token.censored(),
             ClientType::Imported => "".to_owned(),
         };
         let insert = ClientActiveModel {
@@ -50,12 +55,12 @@ impl MalojaDB {
             created_at: Set(created_at),
             last_used_at: Set(None),
             valid_until: Set(None),
-            token_hash: Set(new.hash.to_owned()),
+            token_hash: Set(token.hash()),
             display: Set(display),
             client_type: Set(client_type),
         };
         let result = Client::insert(insert).exec_with_returning(&self.connection).await?;
-        Ok((result, new))
+        Ok((result, token))
     }
 
     pub async fn import_client(&self, identifier: String) -> Result<u32, MalojaError> {
@@ -71,17 +76,18 @@ impl MalojaDB {
         }
     }
 
-    pub async fn create_api_key(&self, identifier: String, permit: &AdminActionPermit) -> Result<String, MalojaError> {
-        let (_, token_result) = self.create_client(
+    pub async fn create_api_key(&self, identifier: String, permit: &AdminActionPermit) -> Result<MalojaToken, MalojaError> {
+        let (_, token) = self.create_client(
             identifier, true, Some(Utc::now().timestamp()), ClientType::ApiKey, "".to_owned(), permit
         ).await?;
-        Ok(token_result.token)
+        Ok(token)
     }
 
-    // returns the session token
-    pub async fn login(&self, session_id: Option<u32>, password: String, user_agent: Option<String>) -> Result<Option<String>, MalojaError> {
+    // login
+
+    pub async fn login(&self, session_id: Option<u32>, password: String, user_agent: Option<String>) -> Result<Option<MalojaToken>, MalojaError> {
         let pw_correct = self.check_password(password).await?;
-        
+
         let perm = (&Authorization::tmp_for_login()).try_into()?;
 
         if pw_correct {
@@ -93,7 +99,7 @@ impl MalojaDB {
                 let now = Utc::now().timestamp();
                 let identifier: String = user_agent.clone().unwrap_or("UNKNOWN".to_string()).chars().take(7).collect();
                 let identifier = format!("{}_{}", identifier, now);
-                let (_, token_result) = self.create_client(
+                let (_, token) = self.create_client(
                     identifier,
                     true,
                     Some(Utc::now().timestamp()),
@@ -101,13 +107,15 @@ impl MalojaDB {
                     user_agent.unwrap_or("".to_owned()),
                     &perm
                 ).await?;
-                Ok(Some(token_result.token))
+                Ok(Some(token))
             }
         }
         else {
             Ok(None)
         }
     }
+
+    // pw
 
     pub async fn check_password(&self, password: String) -> Result<bool, MalojaError> {
         let login = Login::find_by_id(Singleton::Only).one(&self.connection).await?;
@@ -151,7 +159,7 @@ impl MalojaDB {
         }
     }
 
-
+    // admin
 
     pub async fn change_client_type(&self, client_id: u32, target_type: ClientType, _permit: &AdminActionPermit) -> Result<ClientModel, MalojaError> {
         let client = Client::find_by_id(client_id).one(&self.connection).await?;
@@ -166,21 +174,24 @@ impl MalojaDB {
         }
     }
 
-    pub async fn rotate_key(&self, client_id: u32, set_active: Option<bool>, _permit: &AdminActionPermit) -> Result<String, MalojaError> {
+    pub async fn rotate_key(&self, client_id: u32, set_active: Option<bool>, _permit: &AdminActionPermit) -> Result<MalojaToken, MalojaError> {
         let client = Client::find_by_id(client_id).one(&self.connection).await?;
         if let Some(client) = client {
-            let token = generate_token();
-            let mut active = client.into_active_model();
-            active.token_hash = Set(token.hash);
-            active.display = Set(token.token_display);
+            let token = MalojaToken::generate_new();
+            let is_api_key = client.client_type == ClientType::ApiKey;
+            let mut active_model = client.into_active_model();
+            active_model.token_hash = Set(token.hash());
+            if is_api_key {
+                active_model.display = Set(token.censored());
+            }
             if let Some(set_active) = set_active {
-                active.active = Set(set_active);
+                active_model.active = Set(set_active);
                 if !set_active {
-                    active.valid_until = Set(None);
+                    active_model.valid_until = Set(None);
                 }
             }
-            Client::update(active).exec_without_returning(&self.connection).await?;
-            Ok(token.token)
+            Client::update(active_model).exec_without_returning(&self.connection).await?;
+            Ok(token)
         }
         else {
             Err(MalojaError::EntityNotFound { id: client_id })
@@ -201,44 +212,17 @@ impl MalojaDB {
 
 }
 
-/// Sorts both client types first by active, then by last used
+/// Sorts all client types first by active, then by last used
 pub struct SortedClientList {
     pub api_keys: Vec<ClientModel>,
     pub sessions: Vec<ClientModel>,
     pub imported: Vec<ClientModel>,
 }
 
-struct TokenResult {
-    token: String,
-    token_display: String,
-    hash: String,
-}
-
 pub enum PasswordState {
     AllGood,
     AppGeneratedStillSet,
     NewlyGenerated(String),
-}
-
-fn generate_token() -> TokenResult {
-    let mut buf = [0u8; 48];
-    rand::fill(&mut buf);
-    let token = format!("mlj_{}", general_purpose::URL_SAFE_NO_PAD.encode(buf));
-    let hash_hex = hash_token(token.clone());
-    let token_display = format!("{}...{}", &token[..4], &token[token.len()-4..]);
-    TokenResult {
-        token,
-        token_display,
-        hash: hash_hex,
-    }
-}
-
-fn hash_token(token: String) -> String {
-    let hash = Sha256::digest(token.as_bytes());
-    let hash_hex = hash
-        .iter().map(|b| format!("{:02x}", b))
-        .collect();
-    hash_hex
 }
 
 fn generate_password() -> String {

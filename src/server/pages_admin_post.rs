@@ -54,8 +54,8 @@ pub async fn post_admin_auth(
             Redirect::to("/admin_auth").into_response()
         }
         FormAuth::Reissue { client_id } => {
-            let token_display = state.db.rotate_key(client_id, Some(true), &needed_permit).await.unwrap();
-            redirect_with_flash_cookie("/admin_auth", Notification::ApiKeyReissued { token: token_display })
+            let token = state.db.rotate_key(client_id, Some(true), &needed_permit).await.unwrap();
+            redirect_with_flash_cookie("/admin_auth", Notification::ApiKeyReissued { token: token.show() })
         }
         FormAuth::Revoke { client_id } => {
             // also rotate key, new one is ignored but just in case
@@ -63,8 +63,8 @@ pub async fn post_admin_auth(
             Redirect::to("/admin_auth").into_response()
         }
         FormAuth::Create { client_type, identifier } => {
-            let token_display = state.db.create_api_key(identifier, &needed_permit).await.unwrap();
-            redirect_with_flash_cookie("/admin_auth", Notification::ApiKeyGenerated { token: token_display })
+            let token = state.db.create_api_key(identifier, &needed_permit).await.unwrap();
+            redirect_with_flash_cookie("/admin_auth", Notification::ApiKeyGenerated { token: token.show() })
         }
         FormAuth::ClearUnused { client_type } => {
             state.db.clear_unused(client_type, &needed_permit).await.unwrap();

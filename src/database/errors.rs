@@ -28,8 +28,10 @@ pub enum MalojaError {
     TimeError { message: String },
     /// Query string does not resolve to a valid query
     QueryError { message: String },
-    /// Invalid or missing Authentication
+    /// Invalid Authentication / Not authenticated
     AuthError { message: String },
+    /// Action not permitted with this authentication
+    PermissionError { message: String },
     /// Invalid Password
     PasswordError,
 }
