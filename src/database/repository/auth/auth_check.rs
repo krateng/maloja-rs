@@ -50,6 +50,7 @@ impl TryFrom<&Authorization> for ScrobblePermit {
             AuthorizationSource::APIKey(client) => Ok(Self { _private: (), client: Some(client.clone()) }),
             AuthorizationSource::InternalImport => Ok(Self { _private: (), client: None }),
             AuthorizationSource::InternalNewLogin => Err(MalojaError::PermissionError { message: "Internal: Login is a special Auth Source only used to create the new session.".to_string() }),
+            AuthorizationSource::Test => Ok(Self { _private: (), client: None }),
         }
     }
 }
@@ -79,6 +80,7 @@ impl TryFrom<&Authorization> for AdminActionPermit {
             AuthorizationSource::APIKey(_) => Err(MalojaError::PermissionError { message: "API Keys cannot perform admin actions".to_string() }),
             AuthorizationSource::InternalImport => Ok(Self { _private: () }),
             AuthorizationSource::InternalNewLogin => Ok(Self { _private: () }),
+            AuthorizationSource::Test => Ok(Self { _private: () }),
         }
     }
 }
@@ -95,6 +97,7 @@ enum AuthorizationSource {
     APIKey(ClientModel),
     InternalImport,
     InternalNewLogin,
+    Test,
 }
 
 impl Authorization {
@@ -114,6 +117,11 @@ impl Authorization {
     #[deprecated]
     pub fn tmp_for_login() -> Self {
         Self { _private: (), source: AuthorizationSource::InternalNewLogin }
+    }
+
+    #[cfg(test)]
+    pub fn for_test() -> Self {
+        Self { _private: (), source: AuthorizationSource::Test }
     }
 }
 
@@ -169,12 +177,12 @@ impl MalojaDB {
         let client = self.authenticate_client(session_token, ClientType::Session).await?;
         Authorization::try_from_client(client)
     }
-    
+
     pub async fn authenticate_apikey(&self, api_key: MalojaToken) -> Result<Authorization, MalojaError> {
         let client = self.authenticate_client(api_key, ClientType::ApiKey).await?;
         Authorization::try_from_client(client)
     }
-    
+
     /// Returns the Client corresponding to this Token, if there is one, and also updates its metadata if needed in regard
     /// to last use and expiry
     async fn authenticate_client(&self, token: MalojaToken, client_type: ClientType) -> Result<ClientModel, MalojaError> {
@@ -189,7 +197,7 @@ impl MalojaDB {
             .filter(ClientColumn::Active.eq(true))
             .filter(ClientColumn::TokenHash.eq(hash))
             .one(&self.connection).await?;
-        
+
         if let Some(client) = c {
             let now = Utc::now();
             let last_used_needs_update = {
@@ -202,7 +210,7 @@ impl MalojaDB {
                     expiry_diff < (WEB_SESSION_EXPIRY - EXPIRY_REFRESH_THRESHOLD)
                 }
                 else { false }
-                
+
             };
             if last_used_needs_update || expiry_needs_update {
                 let mut client_active = client.into_active_model();
@@ -216,7 +224,7 @@ impl MalojaDB {
             else {
                 Ok(client)
             }
-            
+
         }
         else {
             Err(MalojaError::AuthError { message: "Invalid authentication".to_string() })
