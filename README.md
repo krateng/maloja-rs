@@ -11,7 +11,7 @@ docker run \
   --name maloja \
   -p 42010:42010 \
   -v ./maloja/data:/data -v ./maloja/config:/config -v ./maloja/logs:/logs \
-  ghcr.io/krateng/maloja-rs:edge
+  ghcr.io/krateng/maloja:edge
 ```
 
 Make sure you use `data` and `logs` folders that are writable for the container's 1000 user, and a `config` folder that is at least readable; or use named volumes.

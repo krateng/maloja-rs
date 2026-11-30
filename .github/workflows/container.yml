@@ -1,11 +1,12 @@
-name: "GitHub Container build"
+name: "Distribution"
 
 on:
   push:
     branches: [ master ]
+    tags: [ 'v*' ]
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 jobs:
@@ -21,16 +22,42 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: metadata
         uses: docker/metadata-action@v5
+
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ghcr.io/${{ github.repository_owner }}/maloja
+          flavor: |
+            latest=false
           tags: |
             type=raw,value=edge
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
       - uses: docker/build-push-action@v6
         with:
           context: .
           file: ./Containerfile
+          target: dist
           push: true
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Containerfile
+          target: binary
+          push: false
+          cache-from: type=gha
+          outputs: type=local,dest=out
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          mv out/maloja-rs out/maloja-x86_64-linux-musl
+          cd out && sha256sum maloja-* > SHA256SUMS
+      - uses: softprops/action-gh-release@v3
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: |
+            out/*maloja-*
+            out/SHA256SUMS
