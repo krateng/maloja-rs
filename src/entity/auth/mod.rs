@@ -7,7 +7,7 @@ pub mod client;
 pub mod login;
 
 
-#[derive(EnumIter, DeriveActiveEnum, Hash, PartialEq, Eq, Debug, Clone, Deserialize)]
+#[derive(EnumIter, DeriveActiveEnum, Hash, PartialEq, Eq, Debug, Clone, Copy, Deserialize)]
 #[sea_orm(rs_type = "String", db_type = "Text", rename_all = "snake_case")]
 #[serde(rename_all = "snake_case")]
 pub enum ClientType {

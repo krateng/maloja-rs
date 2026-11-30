@@ -164,6 +164,8 @@ pub enum ResponseWarningType {
     ScrobbleExists,
     InvalidKeywordIgnored,
     MixedSchema,
+    // only part of rust server compat mode
+    DeprecatedApi,
 }
 
 #[derive(Clone, Eq, Hash, PartialEq, Debug, Serialize)]

@@ -6,9 +6,12 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use axum::Json;
+use axum_extra::headers::Authorization as AuthorizationHeader;
+use axum_extra::headers::authorization::Bearer;
+use axum_extra::TypedHeader;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
-use utoipa::{OpenApi, ToSchema};
+use utoipa::{Modify, OpenApi, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use maloja_dto::api::v2::post::{
@@ -23,11 +26,11 @@ use maloja_dto::api::v2::get::{
     TopEntry as APITopEntry, ChartsEntry as APIChartsEntry,
     PulseEntry as APIPulseEntry, PerformanceEntry as APIPerformanceEntry,
 };
-
+use utoipa::openapi::security::{ApiKey, ApiKeyValue, HttpAuthScheme, HttpBuilder, SecurityScheme};
 use crate::api::ScrobbleAPI;
 use crate::configuration::app_state::AppState;
 use crate::database::errors::MalojaError;
-use crate::database::repository::get_or_create::AttributedScrobbleWrite;
+use crate::database::repository::auth::types::MalojaToken;
 use crate::database::views::{ChartsEntry, PerformanceEntry, PulseEntry, TopEntry};
 use crate::entity::{AlbumRead, ArtistRead, TrackRead, ScrobbleRead, ScrobbleWrite as InternalScrobbleWrite, TrackWrite, AlbumWrite, ArtistWriteContext, ArtistReadContext};
 use crate::uri::{
@@ -70,9 +73,41 @@ fn register_routes(mut router: OpenApiRouter<AppState>) -> OpenApiRouter<AppStat
         submit_scrobbles,
     ),
     info(title = "Maloja API", version = "2"),
-    components(schemas(Scrobble, Track, Artist, Album))
+    components(schemas(Scrobble, Track, Artist, Album)),
+    modifiers(&ApiKeyAuth),
 )]
 pub struct ApiDoc;
+
+struct ApiKeyAuth;
+
+impl Modify for ApiKeyAuth {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        let components = openapi.components.get_or_insert_with(Default::default);
+        components.add_security_scheme(
+            "api_key",
+            SecurityScheme::Http(
+                HttpBuilder::new()
+                    .scheme(HttpAuthScheme::Bearer)
+                    .bearer_format("mlj_")
+                    .description(Some("An API Key generated from the admin interface."))
+                    .build(),
+            )
+        );
+        // dont document this for now, but it should be allowed
+        // components.add_security_scheme(
+        //     "logged_in",
+        //     SecurityScheme::ApiKey(
+        //         ApiKey::Cookie(
+        //             ApiKeyValue::with_description(
+        //                 "session", "Your session cookie. If you're logged in, you do not need to set anything as this will be send with every request."
+        //             )
+        //         )
+        //     )
+        // );
+
+    }
+}
+
 
 #[derive(Serialize, ToSchema)]
 #[schema(title = "Error")]
@@ -136,6 +171,9 @@ impl IntoResponse for MalojaError {
             }
             MalojaError::AuthError { message } => {
                 create_response(&self, StatusCode::UNAUTHORIZED, message.clone())
+            }
+            MalojaError::PermissionError { message } => {
+                create_response(&self, StatusCode::FORBIDDEN, message.clone())
             }
             MalojaError::PasswordError => {
                 create_response(&self, StatusCode::BAD_REQUEST, String::from("Passwords must be at least 12 characters"))
@@ -447,18 +485,29 @@ async fn performance(
         (status = OK, body = inline(Vec<Scrobble>), description = "Successful scrobble"),
         (status = BAD_REQUEST, body = inline(APIError), description = "Error in request"),
         (status = INTERNAL_SERVER_ERROR, body = inline(APIError), description = "Server error while handling the request"),
+    ),
+    security(
+        ("api_key" = [])
     )
 )]
 async fn submit_scrobbles(
     State(state): State<AppState>,
-    Json(scrobbles): Json<Vec<ScrobbleWrite>>
+    TypedHeader(AuthorizationHeader(api_key)): TypedHeader<AuthorizationHeader<Bearer>>,
+    Json(scrobbles): Json<Vec<ScrobbleWrite>>,
 ) -> Result<(StatusCode, Json<Vec<Scrobble>>), MalojaError> {
-    // TODO proper client identification
-    let scrobbles: Vec<AttributedScrobbleWrite> = scrobbles.into_iter().map(|s| AttributedScrobbleWrite { write: s.into(), client_id: None }).collect();
-    let result = state.db.create_scrobbles_return_reads(scrobbles, true, true).await?;
-    let result_api = result.into_iter().map(|s| s.into()).collect();
+    // auth
+    let token = MalojaToken::from_str(api_key.token())?;
+    let auth = state.db.authenticate_apikey(token).await?;
+
+    let writes = scrobbles.into_iter().map(|w| w.into()).collect();
+    let result = state.db.submit_scrobbles(writes, true, true, &(&auth).try_into()?).await?;
+    let result_reads = state.db.get_scrobbles_reads_from_creation_map(result).await?;
+    let result_api = result_reads.into_iter().map(|s| s.into()).collect();
     Ok((StatusCode::OK, Json(result_api)))
 }
+
+
+
 
 
 

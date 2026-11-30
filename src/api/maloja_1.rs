@@ -7,7 +7,7 @@ use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use crate::configuration::app_state::AppState;
-use maloja_dto::api::v1::{SubmitScrobble, ScrobbleResponse, ScrobbleResponseSuccess, ScrobbleResponseError, ResponseTrack, ResponseWarning, ResponseErrorType, ResponseStatusFailed, ResponseStatusSucceeded, ResponseWarningOrErrorValue, ResponseError};
+use maloja_dto::api::v1::{SubmitScrobble, ScrobbleResponse, ScrobbleResponseSuccess, ScrobbleResponseError, ResponseTrack, ResponseWarning, ResponseErrorType, ResponseStatusFailed, ResponseStatusSucceeded, ResponseWarningOrErrorValue, ResponseError, ResponseWarningType};
 use crate::database::errors::MalojaError;
 use crate::database::repository::auth::types::MalojaToken;
 use crate::entity::{AlbumRead, ArtistRead, TrackRead, ScrobbleRead, ScrobbleWrite as InternalScrobbleWrite, TrackWrite, AlbumWrite, ArtistWriteContext, ArtistReadContext};
@@ -45,7 +45,7 @@ async fn scrobble(
 
     let result: Result<_, MalojaError> = async {
         let api_key = MalojaToken::from_str(&scrobble.apikey)?;
-        let auth = state.db.authenticate_session(api_key).await?;
+        let auth = state.db.authenticate_apikey(api_key).await?;
         let scrobble: InternalScrobbleWrite = scrobble.into();
         let permit = (&auth).try_into()?;
         let map  = state.db.submit_scrobbles(vec![scrobble], true, fix, &permit).await?;
@@ -69,7 +69,13 @@ async fn scrobble(
                     title,
                     artists.join(", ")
                 ),
-                warnings: None,
+                warnings: Some(vec![
+                    ResponseWarning {
+                        warning_type: ResponseWarningType::DeprecatedApi,
+                        value: None,
+                        desc: "The Maloja v1 API is deprecated. Consider switching to the v2 API.".to_string(),
+                    }
+                ]),
             };
             (StatusCode::OK, Json(ScrobbleResponse::Success(response)))
         }

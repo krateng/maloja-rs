@@ -166,10 +166,22 @@ impl Authorization {
 
 impl MalojaDB {
     pub async fn authenticate_session(&self, session_token: MalojaToken) -> Result<Authorization, MalojaError> {
-        let hash = session_token.hash();
-        let now = Utc::now();
+        let client = self.authenticate_client(session_token, ClientType::Session).await?;
+        Authorization::try_from_client(client)
+    }
+    
+    pub async fn authenticate_apikey(&self, api_key: MalojaToken) -> Result<Authorization, MalojaError> {
+        let client = self.authenticate_client(api_key, ClientType::ApiKey).await?;
+        Authorization::try_from_client(client)
+    }
+    
+    /// Returns the Client corresponding to this Token, if there is one, and also updates its metadata if needed in regard
+    /// to last use and expiry
+    async fn authenticate_client(&self, token: MalojaToken, client_type: ClientType) -> Result<ClientModel, MalojaError> {
+        let hash = token.hash();
+
         let c = Client::find()
-            .filter(ClientColumn::ClientType.eq(ClientType::Session))
+            .filter(ClientColumn::ClientType.eq(client_type))
             .filter(Condition::any()
                 .add(ClientColumn::ValidUntil.gt(Utc::now().timestamp()))
                 .add(ClientColumn::ValidUntil.is_null())
@@ -177,20 +189,34 @@ impl MalojaDB {
             .filter(ClientColumn::Active.eq(true))
             .filter(ClientColumn::TokenHash.eq(hash))
             .one(&self.connection).await?;
-
+        
         if let Some(client) = c {
-            let last_used_diff = now - Utc.timestamp_opt(client.last_used_at.unwrap_or(0), 0).unwrap();
-            let expiry_diff = Utc.timestamp_opt(client.valid_until.unwrap_or(0), 0).unwrap() - now;
-            if last_used_diff > LAST_USED_REFRESH_THRESHOLD || expiry_diff < (WEB_SESSION_EXPIRY - EXPIRY_REFRESH_THRESHOLD) {
+            let now = Utc::now();
+            let last_used_needs_update = {
+                let last_used_diff = now - Utc.timestamp_opt(client.last_used_at.unwrap_or(0), 0).unwrap();
+                last_used_diff > LAST_USED_REFRESH_THRESHOLD
+            };
+            let expiry_needs_update = {
+                if client_type == ClientType::Session {
+                    let expiry_diff = Utc.timestamp_opt(client.valid_until.unwrap_or(0), 0).unwrap() - now;
+                    expiry_diff < (WEB_SESSION_EXPIRY - EXPIRY_REFRESH_THRESHOLD)
+                }
+                else { false }
+                
+            };
+            if last_used_needs_update || expiry_needs_update {
                 let mut client_active = client.into_active_model();
                 client_active.last_used_at = Set(Some(now.timestamp()));
-                client_active.valid_until = Set(Some((now + WEB_SESSION_EXPIRY).timestamp()));
+                if client_type == ClientType::Session {
+                    client_active.valid_until = Set(Some((now + WEB_SESSION_EXPIRY).timestamp()));
+                }
                 let updated = Client::update(client_active).exec(&self.connection).await?;
-                Authorization::try_from_client(updated)
+                Ok(updated)
             }
             else {
-                Authorization::try_from_client(client)
+                Ok(client)
             }
+            
         }
         else {
             Err(MalojaError::AuthError { message: "Invalid authentication".to_string() })
