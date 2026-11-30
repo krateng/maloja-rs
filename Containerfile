@@ -32,7 +32,7 @@ RUN cargo build --profile ${CARGO_PROFILE} --locked
 RUN cp ${CARGO_TARGET_DIR}/$(if [ "$CARGO_PROFILE" = "release" ]; then echo "release"; else echo "debug"; fi)/maloja-rs ${CARGO_TARGET_DIR}/maloja-rs
 
 FROM scratch AS binary
-COPY --from builder /target/maloja-rs /maloja-rs
+COPY --from=builder /target/maloja-rs /maloja-rs
 
 FROM alpine:3.24 AS dist
 
