@@ -163,7 +163,7 @@ impl IntoResponse for MalojaError {
             MalojaError::MissingField { field } => {
                 create_response(&self, StatusCode::BAD_REQUEST, format!("Missing field: {}", field.clone()))
             }
-            MalojaError::FilesystemError { message } => {
+            MalojaError::FilesystemError { message, path: _ } => {
                 create_response(&self, StatusCode::INTERNAL_SERVER_ERROR, message.clone())
             }
             MalojaError::InternalError { message } => {

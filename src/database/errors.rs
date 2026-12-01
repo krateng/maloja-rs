@@ -1,8 +1,9 @@
+use std::path::PathBuf;
 use serde::Serialize;
 use strum::{Display, EnumString};
 use utoipa::ToSchema;
 
-#[derive(Debug, Serialize, ToSchema, Clone, EnumString, Display)]
+#[derive(Debug, Serialize, Clone, EnumString, Display)]
 pub enum MalojaError {
     /// Artist with that ID does not exist in Database
     ArtistNotFound { id: u32 },
@@ -19,7 +20,7 @@ pub enum MalojaError {
     /// Error in a Database Operation
     DatabaseError { message: String },
     /// Error while interacting with the filesystem
-    FilesystemError { message: String },
+    FilesystemError { message: String, path: Option<PathBuf> },
     /// User input could not be read into a valid internal object
     ParseError { message: String },
     /// Generic Server error - likely bug!
@@ -49,7 +50,7 @@ impl From<sea_orm::DbErr> for MalojaError {
 // TEMPORARY:
 impl From<std::io::Error> for MalojaError {
     fn from(e: std::io::Error) -> Self {
-        MalojaError::FilesystemError { message: e.to_string() }
+        MalojaError::FilesystemError { message: e.to_string(), path: None }
     }
 }
 impl From<serde_json::Error> for MalojaError {

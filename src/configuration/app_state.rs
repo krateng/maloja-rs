@@ -41,7 +41,8 @@ async fn ensure_folder(folder: &PathBuf, write: bool) -> Result<(), MalojaError>
     fs::create_dir_all(folder)?;
     if write {
         let test_file = folder.join(".write_test");
-        OpenOptions::new().write(true).create(true).truncate(true).open(&test_file)?;
+        OpenOptions::new().write(true).create(true).truncate(true).open(&test_file)
+            .map_err(|e| MalojaError::FilesystemError { message: e.to_string(), path: Some(folder.clone()) })?;
         remove_file(&test_file)?;
     }
     Ok(())
@@ -72,7 +73,8 @@ impl AppState {
 
         if exists(af.data.join("malojadb.sqlite"))? {
             return Err(MalojaError::FilesystemError {
-                message: "Old Maloja installation found. Please use a clean directory and import your data manually.".to_string()
+                message: "Old Maloja installation found. Please use a clean directory and import your data manually.".to_string(),
+                path: None,
             });
         }
 
