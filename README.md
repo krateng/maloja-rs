@@ -2,6 +2,8 @@
 
 WIP Rust reimplementation of the absolute spaghetti bowl that is my first project [Maloja](https://github.com/krateng/maloja). I'm using this opportunity to remove cruft and not bother with chaotic messy code just to support every possible previous configuration, so old data will have to be imported instead of simply reusing the existing folder. However, the web API should of course remain consistent.
 
+If you're using the old server right now, make sure to pin your image to the tag `py` or a version tag instead of `latest` to avoid an accidental upgrade, e.g. `docker run krateng:maloja:py`.
+
 ## Trying it out
 
 It's pretty barebones so far, but you can run the container with the provided `compose.yml` or fetch a built image from github and run it with e.g.

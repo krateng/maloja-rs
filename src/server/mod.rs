@@ -4,8 +4,8 @@ pub mod filters;
 mod pages_admin_post;
 mod web_auth;
 mod notifications;
+mod images;
 
-use std::collections::HashMap;
 use crate::api::mount_apis;
 use axum::routing::{get, post};
 use axum::{middleware, Router};
@@ -17,8 +17,8 @@ use rust_embed::RustEmbed;
 use pages::*;
 use pages_admin::*;
 use pages_admin_post::*;
-use tower_http::services::{ServeDir, ServeFile};
 use crate::configuration::app_state::AppState;
+use crate::entity::{Album, Artist, Track};
 use crate::server::web_auth::require_web_auth;
 
 pub async fn run_server(state: &AppState) -> Result<(), std::io::Error> {
@@ -50,6 +50,13 @@ pub async fn create_app(state: &AppState) -> Router<AppState> {
         .route("/scrobbles", get(scrobbles))
         .route("/login", get(web_auth::login).post(web_auth::post_login))
         .merge(app_secure);
+
+    // IMAGES
+    app = app
+        .route("/media/{id}", get(images::serve_media))
+        .route("/media/artist/{id}", get(images::serve_media_for_entity::<Artist>))
+        .route("/media/album/{id}", get(images::serve_media_for_entity::<Album>))
+        .route("/media/track/{id}", get(images::serve_media_for_entity::<Track>));
 
     // STATIC FILES AND SPECIAL
     app = app.fallback(static_handler);

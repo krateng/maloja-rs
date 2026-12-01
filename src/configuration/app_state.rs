@@ -22,6 +22,21 @@ pub struct ApplicationFolders {
     pub logs: PathBuf,
 }
 
+impl ApplicationFolders {
+    pub fn get_subfolders(&self) -> ApplicationSubfolders {
+        ApplicationSubfolders {
+            local_images: self.data.join("images/local"),
+            cached_images: self.data.join("images/cached"),
+        }
+    }
+}
+
+pub struct ApplicationSubfolders {
+    pub local_images: PathBuf,
+    pub cached_images: PathBuf,
+
+}
+
 async fn ensure_folder(folder: &PathBuf, write: bool) -> Result<(), MalojaError> {
     fs::create_dir_all(folder)?;
     if write {
@@ -50,6 +65,10 @@ impl AppState {
         ensure_folder(&af.data, true).await?;
         ensure_folder(&af.logs, true).await?;
         ensure_folder(&af.config, false).await?;
+
+        let subfolders = &af.get_subfolders();
+        ensure_folder(&subfolders.local_images, true).await?;
+        ensure_folder(&subfolders.cached_images, true).await?;
 
         if exists(af.data.join("malojadb.sqlite"))? {
             return Err(MalojaError::FilesystemError {

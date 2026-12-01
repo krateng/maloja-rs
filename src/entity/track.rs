@@ -1,5 +1,5 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
-use super::{AlbumRead, AlbumWrite, ArtistReadContext, ArtistWriteContext, Album, Scrobble, Artist, TrackArtist, TrackArtistRelation, ArtistWrite};
+use super::{AlbumRead, AlbumWrite, ArtistReadContext, ArtistWriteContext, Album, Scrobble, Artist, TrackArtist, TrackArtistRelation, ArtistWrite, EntityWithArtwork, ArtworkColumn};
 use sea_orm::entity::prelude::*;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -66,6 +66,10 @@ impl Related<Artist> for Entity {
 #[rustfmt::skip]
 impl Related<TrackArtist> for Entity {
     fn to() -> RelationDef { Relation::TrackArtist.def() }
+}
+
+impl EntityWithArtwork for Entity {
+    const ARTWORK_COLUMN: ArtworkColumn = ArtworkColumn::TrackId;
 }
 
 impl ActiveModelBehavior for ActiveModel {}

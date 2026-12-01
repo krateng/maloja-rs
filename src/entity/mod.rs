@@ -5,6 +5,7 @@ pub mod scrobble;
 pub mod track;
 pub mod track_artist;
 mod auth;
+mod media;
 
 pub use album::{
     Model as AlbumModel, Entity as Album, AlbumWrite, AlbumRead,
@@ -48,9 +49,23 @@ pub use auth::{
     Singleton
 };
 
+pub use media::{
+    artwork::{
+        Model as ArtworkModel, Entity as Artwork,
+        ActiveModel as ArtworkActiveModel,
+        Column as ArtworkColumn,
+    },
+    FileIdentifier
+};
+
 use album::Relation as AlbumRelation;
 use artist::Relation as ArtistRelation;
 use scrobble::Relation as ScrobbleRelation;
 use track::Relation as TrackRelation;
 use track_artist::Relation as TrackArtistRelation;
 use album_artist::Relation as AlbumArtistRelation;
+
+
+pub trait EntityWithArtwork {
+    const ARTWORK_COLUMN: ArtworkColumn;
+}

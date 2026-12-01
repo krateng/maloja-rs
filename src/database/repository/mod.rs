@@ -6,6 +6,7 @@ pub mod scrobbles;
 pub mod stats;
 mod helpers;
 pub mod auth;
+pub mod media;
 
 use sea_orm::DatabaseConnection;
 use crate::configuration::app_state::ApplicationFolders;

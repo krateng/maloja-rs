@@ -4,10 +4,7 @@ use serde_inline_default::serde_inline_default;
 use utoipa::ToSchema;
 use crate::database::errors::MalojaError;
 use crate::database::normalize;
-use super::{
-    TrackArtistRelation, AlbumArtistRelation,
-    Track, Album,
-};
+use super::{TrackArtistRelation, AlbumArtistRelation, Track, Album, EntityWithArtwork, ArtworkColumn};
 
 #[derive(Eq, PartialEq, Hash, Debug, Clone, DeriveEntityModel, Serialize)]
 #[sea_orm(table_name = "music_artists")]
@@ -58,6 +55,10 @@ impl Related<Track> for Entity {
 impl Related<Album> for Entity {
     fn to() -> RelationDef { AlbumArtistRelation::Album.def() }
     fn via() -> Option<RelationDef> { Some(AlbumArtistRelation::Artist.def().rev()) }
+}
+
+impl EntityWithArtwork for Entity {
+    const ARTWORK_COLUMN: ArtworkColumn = ArtworkColumn::ArtistId;
 }
 
 impl ActiveModelBehavior for ActiveModel {}
