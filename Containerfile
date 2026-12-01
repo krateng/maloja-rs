@@ -11,7 +11,9 @@ RUN apk add --no-cache \
     libressl-dev \
     pkgconfig \
     git \
-    bash
+    bash \
+    gleam \
+    esbuild
 
 ENV CARGO_TARGET_DIR=/target
 ENV RUSTFLAGS="-A warnings"
@@ -27,6 +29,7 @@ RUN cargo clean --profile ${CARGO_PROFILE} -p maloja-rs && rm -rf src
 COPY askama.toml ./
 COPY src/ ./src/
 COPY web/ ./web/
+RUN sh ./web/build_js.sh
 RUN cargo build --profile ${CARGO_PROFILE} --locked
 # copy result to neutral path so we dont need to care about profile in the final container
 RUN cp ${CARGO_TARGET_DIR}/$(if [ "$CARGO_PROFILE" = "release" ]; then echo "release"; else echo "debug"; fi)/maloja-rs ${CARGO_TARGET_DIR}/maloja-rs
