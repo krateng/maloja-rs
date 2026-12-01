@@ -19,7 +19,7 @@ use pages_admin::*;
 use pages_admin_post::*;
 use crate::configuration::app_state::AppState;
 use crate::entity::{Album, Artist, Track};
-use crate::server::web_auth::require_web_auth;
+use crate::server::web_auth::{check_web_auth, require_web_auth};
 
 pub async fn run_server(state: &AppState) -> Result<(), std::io::Error> {
     // we pass state here only for the weird middleware, not yet to finish the app
@@ -32,15 +32,10 @@ pub async fn run_server(state: &AppState) -> Result<(), std::io::Error> {
 }
 
 pub async fn create_app(state: &AppState) -> Router<AppState> {
-    // TODO: files in package
     let mut app: Router<AppState> = Router::new();
-    // APIS
-    app = mount_apis(app);
+
     // TEMPLATES
-    let app_secure = Router::new()
-        .route("/admin_auth", get(admin_auth).post(post_admin_auth))
-        .route_layer(middleware::from_fn_with_state(state.clone(), require_web_auth));
-    app = app
+    let public = Router::new()
         .route("/about", get(about))
         .route("/artist/{id}", get(info_artist))
         .route("/track/{id}", get(info_track))
@@ -48,8 +43,22 @@ pub async fn create_app(state: &AppState) -> Router<AppState> {
         .route("/pulse", get(pulse))
         .route("/performance", get(performance))
         .route("/scrobbles", get(scrobbles))
-        .route("/login", get(web_auth::login).post(web_auth::post_login))
-        .merge(app_secure);
+        .route("/login", get(web_auth::login).post(web_auth::post_login));
+
+    let secure = Router::new()
+        .route("/admin_auth", get(admin_auth).post(post_admin_auth))
+        .route_layer(middleware::from_fn_with_state(state.clone(), require_web_auth));
+
+    let web = Router::new()
+        .merge(secure)
+        .merge(public)
+        .route_layer(middleware::from_fn_with_state(state.clone(), check_web_auth));
+
+    app = app
+        .merge(web);
+
+    // APIS
+    app = mount_apis(app);
 
     // IMAGES
     app = app

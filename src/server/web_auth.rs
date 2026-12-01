@@ -1,6 +1,6 @@
 use askama::Template;
 use axum::extract::{OriginalUri, Query, Request, State};
-use axum::Form;
+use axum::{Extension, Form};
 use axum::http::header::WWW_AUTHENTICATE;
 use axum::http::{HeaderValue, StatusCode};
 use axum::middleware::Next;
@@ -50,7 +50,8 @@ pub async fn login(
         let p = LoginPage {
             sessions: clients.sessions,
             shared_page: SharedPage {
-                notifications: extract_flash_cookies_full(jar)
+                notifications: extract_flash_cookies_full(jar),
+                logged_in: false,
             },
         };
         Html(p.render().unwrap()).into_response()
@@ -107,35 +108,54 @@ fn is_safe_target(target: &str) -> bool {
 }
 
 
+#[derive(Clone)]
+pub enum Viewer {
+    Anonymous,
+    LoggedIn(Authorization),
+}
 
-
-
-pub async fn require_web_auth(
+pub async fn check_web_auth(
     State(state): State<AppState>,
     jar: CookieJar,
     mut request: Request,
     next: Next,
 ) -> Response {
-
     if let Some(auth) = check_auth(jar, state).await {
         // call route handler if logged in
-        request.extensions_mut().insert(auth);
-        next.run(request).await
+        request.extensions_mut().insert(Viewer::LoggedIn(auth));
     }
     else {
-        // if not, generate target query
-        let uri = request
-            .extensions()
-            .get::<OriginalUri>()
-            .map(|OriginalUri(u)| u)
-            .unwrap_or_else(|| request.uri());
-        let target = uri.path_and_query().map(|pq| pq.as_str()).unwrap_or("/");
-        let query = form_urlencoded::Serializer::new(String::new())
-            .append_pair("target", target)
-            .finish();
+        request.extensions_mut().insert(Viewer::Anonymous);
+    }
+    next.run(request).await
+}
 
-        // redirect
-        Redirect::to(&format!("/login?{}", query)).into_response()
+pub async fn require_web_auth(
+    State(state): State<AppState>,
+    Extension(viewer): Extension<Viewer>,
+    mut request: Request,
+    next: Next,
+) -> Response {
+    match viewer {
+        Viewer::LoggedIn(auth) => {
+            request.extensions_mut().insert(auth);
+            next.run(request).await
+        }
+        Viewer::Anonymous => {
+            // if not, generate target query
+            let uri = request
+                .extensions()
+                .get::<OriginalUri>()
+                .map(|OriginalUri(u)| u)
+                .unwrap_or_else(|| request.uri());
+            let target = uri.path_and_query().map(|pq| pq.as_str()).unwrap_or("/");
+            let query = form_urlencoded::Serializer::new(String::new())
+                .append_pair("target", target)
+                .finish();
+
+            // redirect
+            Redirect::to(&format!("/login?{}", query)).into_response()
+        }
     }
 }
 

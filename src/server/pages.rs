@@ -10,11 +10,14 @@ use crate::uri::{
     QueryTimerange, QueryTimesteps,
 };
 use askama::Template;
+use axum::Extension;
 use axum::extract::{Path, Query, State};
 use axum::response::{Html, IntoResponse, Response};
 use crate::configuration::app_state::AppState;
 use crate::configuration::config::MalojaConfig;
+use crate::database::repository::auth::auth_check::Authorization;
 use crate::server::notifications::Toast;
+use crate::server::web_auth::Viewer;
 use super::filters;
 
 
@@ -47,6 +50,8 @@ fn get_preset_ranges() -> Vec<ValidTimeRange> {
 #[derive(Default)]
 pub struct SharedPage {
     pub notifications: Vec<Toast>,
+    /// Whether to render admin-specific interaction elements / information
+    pub logged_in: bool,
 }
 
 #[derive(Template)]
@@ -63,6 +68,7 @@ struct ArtistPage {
 }
 pub async fn info_artist(
     State(state): State<AppState>,
+    Extension(viewer): Extension<Viewer>,
     Path(params_path): Path<PathEntity>
 ) -> Response {
     let result = state.db.artist_info(params_path.id).await.unwrap();
@@ -104,7 +110,10 @@ pub async fn info_artist(
         scrobbles: scrobbles,
         pulses: pulses,
         performances: performances,
-        shared_page: Default::default(),
+        shared_page: SharedPage {
+            notifications: vec![],
+            logged_in: matches!(viewer, Viewer::LoggedIn(_))
+        },
     };
     Html(p.render().unwrap()).into_response()
 }
@@ -122,6 +131,7 @@ struct TrackPage {
 }
 pub async fn info_track(
     State(state): State<AppState>,
+    Extension(viewer): Extension<Viewer>,
     Path(params_path): Path<PathEntity>
 ) -> Response {
     let result = state.db.track_info(params_path.id).await.unwrap();
@@ -153,7 +163,10 @@ pub async fn info_track(
         scrobbles: scrobbles,
         pulses: pulses,
         performances: performances,
-        shared_page: Default::default(),
+        shared_page: SharedPage {
+            notifications: vec![],
+            logged_in: matches!(viewer, Viewer::LoggedIn(_))
+        },
     };
     Html(p.render().unwrap()).into_response()
 }
@@ -172,6 +185,7 @@ struct AlbumPage {
 }
 pub async fn info_album(
     State(state): State<AppState>,
+    Extension(viewer): Extension<Viewer>,
     Path(params_path): Path<PathEntity>
 ) -> Response {
     let result = state.db.album_info(params_path.id).await.unwrap();
@@ -206,7 +220,10 @@ pub async fn info_album(
         scrobbles: scrobbles,
         pulses: pulses,
         performances: performances,
-        shared_page: Default::default(),
+        shared_page: SharedPage {
+            notifications: vec![],
+            logged_in: matches!(viewer, Viewer::LoggedIn(_))
+        },
     };
     Html(p.render().unwrap()).into_response()
 }

@@ -30,7 +30,8 @@ pub async fn admin_auth(
         api_keys: clients.api_keys,
         imported: clients.imported,
         shared_page: SharedPage {
-            notifications: extract_flash_cookies_full(jar)
+            notifications: extract_flash_cookies_full(jar),
+            logged_in: true,
         },
     };
     Html(p.render().unwrap()).into_response()
