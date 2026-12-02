@@ -295,12 +295,25 @@ main section#top_info {
 
     padding-bottom: 30px;
 }
-main section#top_info #top_image {
+main section#top_info #top_image, main section#top_info #top_image_form {
+    /* shared styles because both can be the top position depending on login status */
     grid-row: 1;
     grid-column: 1;
     height: 200px;
     width: 200px;
+    display: inline-block;
+}
+main section#top_info #top_image {
     object-fit: cover;
+}
+main section#top_info #top_image_form {
+    margin: 0;
+    position: relative;
+}
+main section#top_info #top_image_form input[type=file] {
+    position: absolute; inset: 0;
+    opacity: 0;
+    cursor: pointer;
 }
 main section#top_info #top_textblock {
     grid-row: 1;

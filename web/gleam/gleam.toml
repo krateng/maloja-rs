@@ -16,6 +16,3 @@ target = "javascript"
 [dependencies]
 gleam_stdlib = ">= 1.0.0 and < 2.0.0"
 plinth = ">= 0.11.0 and < 1.0.0"
-
-[dev_dependencies]
-gleeunit = ">= 1.0.0 and < 2.0.0"

@@ -12,6 +12,11 @@
 {% endblock pre_heading %}
 {% block heading %}{{ album.album_title }}{% endblock heading %}
 
+{% block imageurl %}/media/album/{{ album.id }}{% endblock imageurl %}
+{% block imagealt %}Album cover of {{ album.album_title }}{% endblock imagealt %}
+{% block top_image_classes %}{% if shared_page.logged_in %}image_upload{% endif %}{% endblock top_image_classes %}
+{% block media_upload_url %}/media/album/{{ album.id }}{% endblock media_upload_url %}
+
 {% block top_info %}
 
 {% endblock top_info%}

@@ -18,6 +18,11 @@
     {% endmatch %}
 {% endblock post_heading %}
 
+{% block imageurl %}/media/track/{{ track.id }}{% endblock imageurl %}
+{% block imagealt %}Artwork of {{ track.title }}{% endblock imagealt %}
+{% block top_image_classes %}{% if shared_page.logged_in %}image_upload{% endif %}{% endblock top_image_classes %}
+{% block media_upload_url %}/media/track/{{ track.id }}{% endblock media_upload_url %}
+
 {% block top_info %}
 
 {% endblock top_info %}

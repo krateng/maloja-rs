@@ -19,7 +19,7 @@
 		</style>
 
 
-		<script src="/maloja.js" type="module"></script>
+		<script src="/maloja.mjs" type="module"></script>
 
 		<!-- not sending atm, should be widely available anyway
 		<link rel="preload" href="/assets/Ubuntu-Regular.ttf" as="font" type="font/woff2" crossorigin />
@@ -33,7 +33,20 @@
 		{% block content %}
 		{% block top_section %}
 		<section id="top_info">
-			<img src="{% block imageurl %}/favicon.png{% endblock imageurl %}" id="top_image"  alt="Maloja Logo"/>
+		    {% if shared_page.logged_in %}
+		    <form id="top_image_form" method="post" enctype="multipart/form-data" action="{% block media_upload_url %}{% endblock media_upload_url %}">
+		    {% endif %}
+			<img
+					src="{% block imageurl %}/favicon.png{% endblock imageurl %}"
+					id="top_image"
+					class="{% block top_image_classes %}{% endblock top_image_classes %}"
+					alt="{% block imagealt %}Maloja Logo{% endblock imagealt %}"
+			/>
+			{% if shared_page.logged_in %}
+			<input type="file" id="top_image_form_image" name="image" accept="image/*" title="Drag & Drop an image file to upload new artwork" required>
+			</form>
+			{% endif %}
+
 			<div id="top_textblock">
 				<span id="pre_heading">{% block pre_heading %}{% endblock pre_heading %}</span>
 				<h1 id="heading">{% block heading %}Default Page{% endblock heading %}</h1>
@@ -64,7 +77,7 @@
           <div id="right-side">
             <span>
 				<label for="searchinput" style="display: none;">Search</label>
-				<input type="text" id="searchinput" placeholder="Search for an album, artist or track..." oninput="search(this)" onblur="clearresults()" style="width: 300px;" />
+				<input type="text" id="searchinput" placeholder="Search for an album, artist or track..." style="width: 300px;" />
 			</span>
           </div>
 

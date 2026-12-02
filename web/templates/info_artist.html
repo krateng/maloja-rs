@@ -8,6 +8,11 @@
 
 {% block heading %}{{ artist.name }}{% endblock heading %}
 
+{% block imageurl %}/media/artist/{{ artist.id }}{% endblock imageurl %}
+{% block imagealt %}Image of {{ artist.name }}{% endblock imagealt %}
+{% block top_image_classes %}{% if shared_page.logged_in %}image_upload{% endif %}{% endblock top_image_classes %}
+{% block media_upload_url %}/media/artist/{{ artist.id }}{% endblock media_upload_url %}
+
 {% block top_info %}
 
 {% endblock top_info%}
