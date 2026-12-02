@@ -49,9 +49,25 @@ pub async fn create_app(state: &AppState) -> Router<AppState> {
         .route("/admin_auth", get(admin_auth).post(post_admin_auth))
         .route_layer(middleware::from_fn_with_state(state.clone(), require_web_auth));
 
+    // IMAGES
+    let images_get = Router::new()
+        .route("/media/{id}", get(images::serve_media))
+        .route("/media/artist/{id}", get(images::serve_media_for_entity::<Artist>))
+        .route("/media/album/{id}", get(images::serve_media_for_entity::<Album>))
+        .route("/media/track/{id}", get(images::serve_media_for_entity::<Track>));
+
+    // IMAGE UPLOAD
+    let images_post = Router::new()
+        .route("/media/artist/{id}", post(images::upload_media::<Artist>))
+        .route("/media/album/{id}", post(images::upload_media::<Album>))
+        .route("/media/track/{id}", post(images::upload_media::<Track>))
+        .route_layer(middleware::from_fn_with_state(state.clone(), require_web_auth));
+
     let web = Router::new()
         .merge(secure)
         .merge(public)
+        .merge(images_post)
+        .merge(images_get)
         .route_layer(middleware::from_fn_with_state(state.clone(), check_web_auth));
 
     app = app
@@ -59,14 +75,7 @@ pub async fn create_app(state: &AppState) -> Router<AppState> {
 
     // APIS
     app = mount_apis(app);
-
-    // IMAGES
-    app = app
-        .route("/media/{id}", get(images::serve_media))
-        .route("/media/artist/{id}", get(images::serve_media_for_entity::<Artist>))
-        .route("/media/album/{id}", get(images::serve_media_for_entity::<Album>))
-        .route("/media/track/{id}", get(images::serve_media_for_entity::<Track>));
-
+    
     // STATIC FILES AND SPECIAL
     app = app.fallback(static_handler);
 

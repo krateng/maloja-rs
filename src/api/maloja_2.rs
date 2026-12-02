@@ -154,6 +154,9 @@ impl IntoResponse for MalojaError {
             MalojaError::ParseError { message } => {
                 create_response(&self, StatusCode::BAD_REQUEST, message.clone())
             }
+            MalojaError::ImageError { message } => {
+                create_response(&self, StatusCode::INTERNAL_SERVER_ERROR, message.clone())
+            }
             MalojaError::TimeError { message } => {
                 create_response(&self, StatusCode::INTERNAL_SERVER_ERROR, message.clone())
             }

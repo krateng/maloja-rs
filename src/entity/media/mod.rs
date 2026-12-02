@@ -21,6 +21,6 @@ impl FileIdentifier {
     }
 
     pub fn to_filename(&self) -> String {
-        format!("{}.webp", self.0)
+        format!("{}.avif", self.0)
     }
 }

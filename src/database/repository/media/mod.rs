@@ -1,12 +1,13 @@
-use sea_orm::{ExprTrait, QueryFilter, QueryOrder};
-use std::marker::PhantomData;
+use sea_orm::{ExprTrait, QueryFilter, QueryOrder, Set, TransactionTrait};
 use std::str::FromStr;
+use log::debug;
 use reqwest::Url;
 use sea_orm::{ColumnTrait, EntityTrait};
 use sea_orm::sea_query::Expr;
 use crate::database::errors::MalojaError;
+use crate::database::repository::auth::auth_check::ImageUploadPermit;
 use crate::database::repository::MalojaDB;
-use crate::entity::{Artwork, ArtworkColumn, ArtworkModel, EntityWithArtwork, FileIdentifier};
+use crate::entity::{Artwork, ArtworkActiveModel, ArtworkColumn, ArtworkModel, EntityWithArtwork, FileIdentifier};
 
 impl MalojaDB {
     pub async fn resolve_artwork(&self, id: u32) -> Result<ImageResult, MalojaError> {
@@ -47,6 +48,39 @@ impl MalojaDB {
             todo!()
         }
     }
+
+    pub async fn set_new_artwork_for_entity<T: EntityWithArtwork>(&self, entity_id: u32, file_identifier: FileIdentifier, permit: &ImageUploadPermit) -> Result<InsertAndDeleteResult, MalojaError> {
+        let column = T::ARTWORK_COLUMN;
+        let mut active_model = ArtworkActiveModel {
+            id: Default::default(),
+            artist_id: Default::default(),
+            album_id: Default::default(),
+            track_id: Default::default(),
+            url: Set(None),
+            local_file: Set(Some(file_identifier)),
+        };
+        // ok this abstraction is getting a bit silly
+        active_model = T::ARTWORK_ACTIVE_MODEL_CLAIMER(active_model, entity_id);
+
+        let txn = self.connection.begin().await?;
+        let deleted = Artwork::delete_many()
+            // fetch local entry - should be only one but maybe we need to clean up
+            .filter(column.eq(entity_id))
+            .filter(ArtworkColumn::Url.is_null())
+            .exec_with_returning(&txn).await?;
+        debug!("Deleted {} previous local image entries for entity {}", deleted.len(), entity_id);
+
+        let new_id = Artwork::insert(active_model).exec(&txn).await?.last_insert_id;
+
+        txn.commit().await?;
+
+        Ok(InsertAndDeleteResult {
+            inserted: new_id,
+            deleted: deleted.into_iter().filter_map(|x| x.local_file).collect(),
+        })
+
+    }
+
 }
 
 pub enum ImageResult {
@@ -54,4 +88,9 @@ pub enum ImageResult {
     RemoteCached(FileIdentifier, Url),
     Remote(Url),
     Placeholder,
+}
+
+pub struct InsertAndDeleteResult {
+    pub inserted: u32,
+    pub deleted: Vec<FileIdentifier>,
 }

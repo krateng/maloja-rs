@@ -25,8 +25,9 @@ itertools = {  version = "0.15.0" }
 strum = { version = "0.28.0", features = ["derive"] }
 colored = { version = "3.0.0" }
 base64 = {  version = "0.23.1" }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif", "rayon", "avif"] }
 # web server
-axum = { version = "0.8.1" }
+axum = { version = "0.8.1", features = ["multipart"] }
 axum-extra = { version = "0.12.6", features = ["cookie", "typed-header", "query"] }
 axum-csp = {  version = "0.0.10" }
 tower = { version = "0.5.2" }
@@ -60,3 +61,11 @@ csscolorparser = { version = "0.9.2" }
 [dev-dependencies]
 tempfile = { version = "3.14.0" }
 http-body-util = { version = "0.1.2" }
+
+[profile.dev.package]
+image.opt-level = 3
+rav1e.opt-level = 3
+ravif.opt-level = 3
+argon2.opt-level = 3
+blake2.opt-level = 3
+sha2.opt-level = 3

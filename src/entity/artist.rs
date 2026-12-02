@@ -1,10 +1,11 @@
 use sea_orm::entity::prelude::*;
+use sea_orm::Set;
 use serde::{Deserialize, Serialize};
 use serde_inline_default::serde_inline_default;
 use utoipa::ToSchema;
 use crate::database::errors::MalojaError;
 use crate::database::normalize;
-use super::{TrackArtistRelation, AlbumArtistRelation, Track, Album, EntityWithArtwork, ArtworkColumn};
+use super::{TrackArtistRelation, AlbumArtistRelation, Track, Album, EntityWithArtwork, ArtworkColumn, ArtworkActiveModel};
 
 #[derive(Eq, PartialEq, Hash, Debug, Clone, DeriveEntityModel, Serialize)]
 #[sea_orm(table_name = "music_artists")]
@@ -59,6 +60,8 @@ impl Related<Album> for Entity {
 
 impl EntityWithArtwork for Entity {
     const ARTWORK_COLUMN: ArtworkColumn = ArtworkColumn::ArtistId;
+    const INFO_URL: &str = "/artist/";
+    const ARTWORK_ACTIVE_MODEL_CLAIMER: fn(ArtworkActiveModel, u32) -> ArtworkActiveModel = |m, x| { ArtworkActiveModel { artist_id: Set(Some(x)), ..m } };
 }
 
 impl ActiveModelBehavior for ActiveModel {}

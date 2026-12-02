@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use image::ImageError;
 use serde::Serialize;
 use strum::{Display, EnumString};
 use utoipa::ToSchema;
@@ -23,6 +24,8 @@ pub enum MalojaError {
     FilesystemError { message: String, path: Option<PathBuf> },
     /// User input could not be read into a valid internal object
     ParseError { message: String },
+    /// Image handling error
+    ImageError { message: String },
     /// Generic Server error - likely bug!
     InternalError { message: String },
     /// Time-related error that was not caused by incorrect user input
@@ -57,4 +60,12 @@ impl From<serde_json::Error> for MalojaError {
     fn from(e: serde_json::Error) -> Self {
         MalojaError::ParseError { message: e.to_string() }
     }
+}
+
+impl From<axum::extract::multipart::MultipartError> for MalojaError {
+    fn from(e: axum::extract::multipart::MultipartError) -> Self { MalojaError::ParseError { message: e.to_string() } }
+}
+
+impl From<image::ImageError> for MalojaError {
+    fn from(e: ImageError) -> Self { MalojaError::ImageError { message: e.to_string() } }
 }

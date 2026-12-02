@@ -14,7 +14,7 @@ pub mod server;
 mod tests;
 mod timeranges;
 mod uri;
-
+pub mod images;
 
 pub async fn setup(headless: bool, state: &AppState) -> Result<(), Box<dyn std::error::Error>> {
     let env_file = if cfg!(test) { ".env.test" } else { ".env" };

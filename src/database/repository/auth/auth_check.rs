@@ -21,15 +21,26 @@ pub struct ScrobblePermit {
     client: Option<ClientModel>,
 }
 
+// scrobbles with manually set origins; can be down converted into regular ScrobblePermit
+pub struct AttributedScrobblePermit {
+    _private: (),
+}
+
+/// Can only be acquired by try_into() towards it from an Authorization
+pub struct AdminActionPermit {
+    _private: (),
+}
+
+/// Can only be acquired by try_into() towards it from an Authorization
+pub struct ImageUploadPermit {
+    _private: (),
+}
+
+
 impl ScrobblePermit {
     pub fn get_client(&self) -> Option<ClientModel> {
         self.client.clone()
     }
-}
-
-// scrobbles with manually set origins; can be down converted into regular ScrobblePermit
-pub struct AttributedScrobblePermit {
-    _private: (),
 }
 
 impl From<&AttributedScrobblePermit> for ScrobblePermit {
@@ -66,11 +77,6 @@ impl TryFrom<&Authorization> for AttributedScrobblePermit {
     }
 }
 
-/// Can only be acquired by try_into() towards it from an Authorization
-pub struct AdminActionPermit {
-    _private: (),
-}
-
 impl TryFrom<&Authorization> for AdminActionPermit {
     type Error = MalojaError;
 
@@ -81,6 +87,20 @@ impl TryFrom<&Authorization> for AdminActionPermit {
             AuthorizationSource::InternalImport => Ok(Self { _private: () }),
             AuthorizationSource::InternalNewLogin => Ok(Self { _private: () }),
             AuthorizationSource::Test => Ok(Self { _private: () }),
+        }
+    }
+}
+
+impl TryFrom<&Authorization> for ImageUploadPermit {
+    type Error = MalojaError;
+
+    fn try_from(value: &Authorization) -> Result<Self, Self::Error> {
+        match value.source {
+            AuthorizationSource::BrowserSession(_) => Ok(Self { _private: () }),
+            AuthorizationSource::APIKey(_) => Err(MalojaError::PermissionError { message: "API Keys cannot upload images".to_string() }),
+            AuthorizationSource::InternalImport |
+            AuthorizationSource::InternalNewLogin |
+            AuthorizationSource::Test => Err(MalojaError::PermissionError { message: "Image upload is only possible from browser session".to_string() }),
         }
     }
 }

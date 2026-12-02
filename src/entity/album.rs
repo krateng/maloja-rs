@@ -1,6 +1,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
-use super::{AlbumArtistRelation, ArtistReadContext, ArtistWriteContext, Track, Artist, AlbumArtist, ArtistWrite, EntityWithArtwork, ArtworkColumn};
+use super::{AlbumArtistRelation, ArtistReadContext, ArtistWriteContext, Track, Artist, AlbumArtist, ArtistWrite, EntityWithArtwork, ArtworkColumn, ArtworkActiveModel};
 use sea_orm::entity::prelude::*;
+use sea_orm::Set;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use crate::database::errors::MalojaError;
@@ -53,6 +54,8 @@ impl Related<AlbumArtist> for Entity {
 
 impl EntityWithArtwork for Entity {
     const ARTWORK_COLUMN: ArtworkColumn = ArtworkColumn::AlbumId;
+    const INFO_URL: &str = "/album/";
+    const ARTWORK_ACTIVE_MODEL_CLAIMER: fn(ArtworkActiveModel, u32) -> ArtworkActiveModel = |m, x| { ArtworkActiveModel { album_id: Set(Some(x)), ..m } };
 }
 
 impl ActiveModelBehavior for ActiveModel {}
