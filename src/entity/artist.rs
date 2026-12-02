@@ -62,6 +62,7 @@ impl EntityWithArtwork for Entity {
     const ARTWORK_COLUMN: ArtworkColumn = ArtworkColumn::ArtistId;
     const INFO_URL: &str = "/artist/";
     const ARTWORK_ACTIVE_MODEL_CLAIMER: fn(ArtworkActiveModel, u32) -> ArtworkActiveModel = |m, x| { ArtworkActiveModel { artist_id: Set(Some(x)), ..m } };
+    const PLACEHOLDER_PATH: &str = "/placeholder/artist.svg";
 }
 
 impl ActiveModelBehavior for ActiveModel {}

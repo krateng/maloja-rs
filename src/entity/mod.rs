@@ -70,4 +70,5 @@ pub trait EntityWithArtwork {
     const ARTWORK_COLUMN: ArtworkColumn;
     const INFO_URL: &str;
     const ARTWORK_ACTIVE_MODEL_CLAIMER: fn(ArtworkActiveModel, u32) -> ArtworkActiveModel;
+    const PLACEHOLDER_PATH: &str;
 }

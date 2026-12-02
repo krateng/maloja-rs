@@ -28,7 +28,7 @@ impl MalojaDB {
     }
 
     // which artwork entity should be served for this music entity
-    pub async fn get_artwork_for_entity<T: EntityWithArtwork>(&self, entity_id: u32) -> Result<u32, MalojaError> {
+    pub async fn get_artwork_for_entity<T: EntityWithArtwork>(&self, entity_id: u32) -> Result<Option<u32>, MalojaError> {
         let column = T::ARTWORK_COLUMN;
         let artwork = Artwork::find()
             .filter(column.eq(entity_id))
@@ -41,11 +41,12 @@ impl MalojaDB {
         // expire here already?
 
         if let Some(artwork) = artwork {
-            Ok(artwork.id)
+            Ok(Some(artwork.id))
         }
         else {
             // no entry at all, fetch new, we have time here
-            todo!()
+            // todo
+            Ok(None)
         }
     }
 

@@ -23,15 +23,26 @@ pub async fn serve_media_for_entity<T: EntityWithArtwork>(
 ) -> Response {
     let entity_id = params_path.id;
     let artwork_id = state.db.get_artwork_for_entity::<T>(entity_id).await.unwrap();
-    let mut response = Redirect::temporary(&format!("/media/{}", artwork_id)).into_response();
-    response.headers_mut().insert(
-        header::CACHE_CONTROL,
-        // since an upload redirects and should get the new one immediately
-        // we could think about rendering templates with known media ids right away if they dont need
-        // to be fetched, but this is gonna become messy quickly
-        HeaderValue::from_static("public, max-age=5")
-    );
-    response
+    if let Some(artwork_id) = artwork_id {
+        let mut response = Redirect::temporary(&format!("/media/{}", artwork_id)).into_response();
+        response.headers_mut().insert(
+            header::CACHE_CONTROL,
+            // since an upload redirects and should get the new one immediately
+            // we could think about rendering templates with known media ids right away if they dont need
+            // to be fetched, but this is gonna become messy quickly
+            HeaderValue::from_static("public, max-age=5")
+        );
+        response
+    }
+    else {
+        let mut response = Redirect::temporary(T::PLACEHOLDER_PATH).into_response();
+        response.headers_mut().insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("public, max-age=3600")
+        );
+        response
+    }
+    
 }
 
 // resolved link to the media item
