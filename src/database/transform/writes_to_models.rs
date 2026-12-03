@@ -1,7 +1,11 @@
-use std::time::{SystemTime, UNIX_EPOCH};
-use sea_orm::{NotSet, Set};
 use crate::database::normalize;
-use crate::entity::{AlbumActiveModel, AlbumRead, AlbumWrite, ArtistActiveModel, ArtistModel, ArtistRead, ArtistReadContext, ArtistWrite, ScrobbleActiveModel, ScrobbleRead, ScrobbleWrite, TrackActiveModel, TrackRead, TrackWrite};
+use crate::entity::{
+    AlbumActiveModel, AlbumRead, AlbumWrite, ArtistActiveModel, ArtistModel, ArtistRead,
+    ArtistReadContext, ArtistWrite, ScrobbleActiveModel, ScrobbleRead, ScrobbleWrite,
+    TrackActiveModel, TrackRead, TrackWrite,
+};
+use sea_orm::{NotSet, Set};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 // these for now assume POST. we deal with PATCH operations later
 // this means none can just become Set(none), no further logic needed
@@ -32,7 +36,9 @@ pub fn album_write_to_model(album: AlbumWrite) -> AlbumActiveModel {
     AlbumActiveModel {
         id: NotSet,
         album_title: Set(album.album_title.clone().expect("Cannot save album without title.")),
-        album_title_normalized: Set(normalize(&*album.album_title.expect("Cannot save album without title."))),
+        album_title_normalized: Set(normalize(
+            &*album.album_title.expect("Cannot save album without title."),
+        )),
         mbid: Set(album.mbid),
         spotify_id: Set(album.spotify_id),
     }
@@ -40,7 +46,9 @@ pub fn album_write_to_model(album: AlbumWrite) -> AlbumActiveModel {
 
 pub fn scrobble_write_to_model(scrobble: ScrobbleWrite) -> ScrobbleActiveModel {
     ScrobbleActiveModel {
-        timestamp: Set(scrobble.timestamp.unwrap_or_else(|| SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64)),
+        timestamp: Set(scrobble.timestamp.unwrap_or_else(|| {
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64
+        })),
         track_id: NotSet,
         raw_scrobble: Set("{}".parse().unwrap()), //TODO
         listen_duration: Set(scrobble.listen_duration),

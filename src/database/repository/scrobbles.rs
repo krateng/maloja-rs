@@ -1,18 +1,18 @@
 use crate::database::errors::MalojaError;
-use crate::database::repository::{MalojaDB};
+use crate::database::repository::MalojaDB;
+use crate::database::repository::helpers::{SingleFilter, ensure_single_filter};
+use crate::database::transform::models_to_reads::scrobble_model_to_read;
 use crate::entity::scrobble::{
     Column as ScrobbleColumn, Entity as ScrobbleEntity, Model as ScrobbleModel,
     Relation as ScrobbleRelation, ScrobbleRead,
 };
-use crate::entity::track::{
-    Column as TrackColumn, Relation as TrackRelation,
-};
+use crate::entity::track::{Column as TrackColumn, Relation as TrackRelation};
 use crate::entity::track_artist::Column as TrackArtistColumn;
-use crate::timeranges::{ValidTimeRange};
-use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder, QuerySelect, QueryTrait, RelationTrait};
+use crate::timeranges::ValidTimeRange;
 use sea_orm::sea_query::JoinType;
-use crate::database::repository::helpers::{ensure_single_filter, SingleFilter};
-use crate::database::transform::models_to_reads::scrobble_model_to_read;
+use sea_orm::{
+    ColumnTrait, EntityTrait, QueryFilter, QueryOrder, QuerySelect, QueryTrait, RelationTrait,
+};
 
 impl MalojaDB {
     pub async fn scrobbles(
@@ -57,15 +57,16 @@ impl MalojaDB {
         let track_ids = result.iter().map(|s| s.track_id).collect();
         let track_map = self.resolve_track_ids_to_models(track_ids).await?;
 
-        let result: Vec<ScrobbleRead> = result.into_iter().map(|s| {
-            let track_id = s.track_id;
-            let track_model = track_map.get(&track_id).expect("Scrobble must have track").clone();
-            scrobble_model_to_read((s, track_model))
-        } ).collect();
+        let result: Vec<ScrobbleRead> = result
+            .into_iter()
+            .map(|s| {
+                let track_id = s.track_id;
+                let track_model =
+                    track_map.get(&track_id).expect("Scrobble must have track").clone();
+                scrobble_model_to_read((s, track_model))
+            })
+            .collect();
 
         Ok(result)
     }
 }
-
-
-

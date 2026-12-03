@@ -1,16 +1,23 @@
-use axum::extract::State;
-use axum_extra::extract::Query;
-use axum::http::StatusCode;
-use axum::{http, Json};
 use crate::api::ScrobbleAPI;
+use crate::configuration::app_state::AppState;
+use crate::database::errors::MalojaError;
+use crate::database::repository::auth::types::MalojaToken;
+use crate::entity::{
+    AlbumRead, AlbumWrite, ArtistRead, ArtistReadContext, ArtistWriteContext, ScrobbleRead,
+    ScrobbleWrite as InternalScrobbleWrite, TrackRead, TrackWrite,
+};
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::{Json, http};
+use axum_extra::extract::Query;
+use maloja_dto::api::v1::{
+    ResponseError, ResponseErrorType, ResponseStatusFailed, ResponseStatusSucceeded, ResponseTrack,
+    ResponseWarning, ResponseWarningOrErrorValue, ResponseWarningType, ScrobbleResponse,
+    ScrobbleResponseError, ScrobbleResponseSuccess, SubmitScrobble,
+};
 use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
-use crate::configuration::app_state::AppState;
-use maloja_dto::api::v1::{SubmitScrobble, ScrobbleResponse, ScrobbleResponseSuccess, ScrobbleResponseError, ResponseTrack, ResponseWarning, ResponseErrorType, ResponseStatusFailed, ResponseStatusSucceeded, ResponseWarningOrErrorValue, ResponseError, ResponseWarningType};
-use crate::database::errors::MalojaError;
-use crate::database::repository::auth::types::MalojaToken;
-use crate::entity::{AlbumRead, ArtistRead, TrackRead, ScrobbleRead, ScrobbleWrite as InternalScrobbleWrite, TrackWrite, AlbumWrite, ArtistWriteContext, ArtistReadContext};
 
 pub const API: ScrobbleAPI = ScrobbleAPI {
     prefix: "/maloja_1",
@@ -19,8 +26,7 @@ pub const API: ScrobbleAPI = ScrobbleAPI {
 };
 
 fn register_routes(mut router: OpenApiRouter<AppState>) -> OpenApiRouter<AppState> {
-    router = router
-        .routes(routes!(scrobble));
+    router = router.routes(routes!(scrobble));
     router
 }
 
@@ -39,7 +45,7 @@ pub struct ApiDoc;
 )]
 async fn scrobble(
     State(state): State<AppState>,
-    Query(scrobble): Query<SubmitScrobble>
+    Query(scrobble): Query<SubmitScrobble>,
 ) -> (StatusCode, Json<ScrobbleResponse>) {
     let fix = !scrobble.no_fix;
 
@@ -48,11 +54,14 @@ async fn scrobble(
         let auth = state.db.authenticate_apikey(api_key).await?;
         let scrobble: InternalScrobbleWrite = scrobble.into();
         let permit = (&auth).try_into()?;
-        let map  = state.db.submit_scrobbles(vec![scrobble], true, fix, &permit).await?;
+        let map = state.db.submit_scrobbles(vec![scrobble], true, fix, &permit).await?;
         let result = state.db.get_scrobbles_reads_from_creation_map(map).await?;
-        let only_scrobble = result.into_iter().next().ok_or(MalojaError::DatabaseError { message: "Successful scrobble did not return data".to_string() })?;
+        let only_scrobble = result.into_iter().next().ok_or(MalojaError::DatabaseError {
+            message: "Successful scrobble did not return data".to_string(),
+        })?;
         Ok(only_scrobble)
-    }.await;
+    }
+    .await;
 
     match result {
         Ok(scrobble) => {
@@ -60,28 +69,19 @@ async fn scrobble(
             let title = scrobble.track.title;
             let response = ScrobbleResponseSuccess {
                 status: ResponseStatusSucceeded::Success,
-                track: ResponseTrack {
-                    artists: artists.clone(),
-                    title: title.clone(),
-                },
-                desc: format!(
-                    "Scrobbled {} by {}",
-                    title,
-                    artists.join(", ")
-                ),
-                warnings: Some(vec![
-                    ResponseWarning {
-                        warning_type: ResponseWarningType::DeprecatedApi,
-                        value: None,
-                        desc: "The Maloja v1 API is deprecated. Consider switching to the v2 API.".to_string(),
-                    }
-                ]),
+                track: ResponseTrack { artists: artists.clone(), title: title.clone() },
+                desc: format!("Scrobbled {} by {}", title, artists.join(", ")),
+                warnings: Some(vec![ResponseWarning {
+                    warning_type: ResponseWarningType::DeprecatedApi,
+                    value: None,
+                    desc: "The Maloja v1 API is deprecated. Consider switching to the v2 API."
+                        .to_string(),
+                }]),
             };
             (StatusCode::OK, Json(ScrobbleResponse::Success(response)))
         }
-        Err(e) => return_error(Some(e))
+        Err(e) => return_error(Some(e)),
     }
-
 }
 
 fn return_error(err: Option<MalojaError>) -> (StatusCode, Json<ScrobbleResponse>) {
@@ -103,30 +103,34 @@ impl From<SubmitScrobble> for InternalScrobbleWrite {
             track: TrackWrite {
                 id: None,
                 title: Some(value.title),
-                artists: value.artists.map(|va| va.into_iter().map(|a| {
-                    ArtistWriteContext {
-                        id: None,
-                        name: Some(a),
-                        alias: None,
-                        primary: true,
-                        mbid: None,
-                        spotify_id: None,
-                    }
-                }).collect()),
-                track_length: value.length,
-                album: value.album.map(|a| AlbumWrite {
-                    id: None,
-                    album_title: Some(a),
-                    album_artists: value.album_artists.map(|va| va.into_iter().map(|a| {
-                        ArtistWriteContext {
+                artists: value.artists.map(|va| {
+                    va.into_iter()
+                        .map(|a| ArtistWriteContext {
                             id: None,
                             name: Some(a),
                             alias: None,
                             primary: true,
                             mbid: None,
                             spotify_id: None,
-                        }
-                    }).collect()),
+                        })
+                        .collect()
+                }),
+                track_length: value.length,
+                album: value.album.map(|a| AlbumWrite {
+                    id: None,
+                    album_title: Some(a),
+                    album_artists: value.album_artists.map(|va| {
+                        va.into_iter()
+                            .map(|a| ArtistWriteContext {
+                                id: None,
+                                name: Some(a),
+                                alias: None,
+                                primary: true,
+                                mbid: None,
+                                spotify_id: None,
+                            })
+                            .collect()
+                    }),
                     mbid: None,
                     spotify_id: None,
                 }),
@@ -137,4 +141,3 @@ impl From<SubmitScrobble> for InternalScrobbleWrite {
         }
     }
 }
-

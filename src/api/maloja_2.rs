@@ -1,42 +1,41 @@
-use axum::extract::path::ErrorKind;
-use axum::extract::rejection::PathRejection;
-use axum::extract::{FromRequestParts, Query, State};
-use axum::http::request::Parts;
-use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
-use axum::routing::any;
-use axum::Json;
-use axum_extra::headers::Authorization as AuthorizationHeader;
-use axum_extra::headers::authorization::Bearer;
-use axum_extra::TypedHeader;
-use serde::de::DeserializeOwned;
-use serde::Serialize;
-use utoipa::{Modify, OpenApi, ToSchema};
-use utoipa_axum::router::OpenApiRouter;
-use utoipa_axum::routes;
-use maloja_dto::api::v2::post::{
-    EmbeddedAlbumWrite,
-    EmbeddedContextArtistWrite,
-    EmbeddedTrackWrite,
-    ScrobbleWrite,
-};
-use maloja_dto::api::v2::get::{
-    Artist, Album, Track, ArtistContext, Scrobble,
-    Paginated,
-    TopEntry as APITopEntry, ChartsEntry as APIChartsEntry,
-    PulseEntry as APIPulseEntry, PerformanceEntry as APIPerformanceEntry,
-};
-use utoipa::openapi::security::{ApiKey, ApiKeyValue, HttpAuthScheme, HttpBuilder, SecurityScheme};
 use crate::api::ScrobbleAPI;
 use crate::configuration::app_state::AppState;
 use crate::database::errors::MalojaError;
 use crate::database::repository::auth::types::MalojaToken;
 use crate::database::views::{ChartsEntry, PerformanceEntry, PulseEntry, TopEntry};
-use crate::entity::{AlbumRead, ArtistRead, TrackRead, ScrobbleRead, ScrobbleWrite as InternalScrobbleWrite, TrackWrite, AlbumWrite, ArtistWriteContext, ArtistReadContext};
+use crate::entity::{
+    AlbumRead, AlbumWrite, ArtistRead, ArtistReadContext, ArtistWriteContext, ScrobbleRead,
+    ScrobbleWrite as InternalScrobbleWrite, TrackRead, TrackWrite,
+};
 use crate::uri::{
     PathEntity, QueryLimitAlbum, QueryLimitArtist, QueryLimitTrack, QueryPagination,
     QueryTimerange, QueryTimesteps,
 };
+use axum::Json;
+use axum::extract::path::ErrorKind;
+use axum::extract::rejection::PathRejection;
+use axum::extract::{FromRequestParts, Query, State};
+use axum::http::StatusCode;
+use axum::http::request::Parts;
+use axum::response::{IntoResponse, Response};
+use axum::routing::any;
+use axum_extra::TypedHeader;
+use axum_extra::headers::Authorization as AuthorizationHeader;
+use axum_extra::headers::authorization::Bearer;
+use maloja_dto::api::v2::get::{
+    Album, Artist, ArtistContext, ChartsEntry as APIChartsEntry, Paginated,
+    PerformanceEntry as APIPerformanceEntry, PulseEntry as APIPulseEntry, Scrobble,
+    TopEntry as APITopEntry, Track,
+};
+use maloja_dto::api::v2::post::{
+    EmbeddedAlbumWrite, EmbeddedContextArtistWrite, EmbeddedTrackWrite, ScrobbleWrite,
+};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use utoipa::openapi::security::{ApiKey, ApiKeyValue, HttpAuthScheme, HttpBuilder, SecurityScheme};
+use utoipa::{Modify, OpenApi, ToSchema};
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
 
 pub const API: ScrobbleAPI =
     ScrobbleAPI { prefix: "/maloja_2", tag: "Maloja v2", register: register_routes };
@@ -91,7 +90,7 @@ impl Modify for ApiKeyAuth {
                     .bearer_format("mlj_")
                     .description(Some("An API Key generated from the admin interface."))
                     .build(),
-            )
+            ),
         );
         // dont document this for now, but it should be allowed
         // components.add_security_scheme(
@@ -104,10 +103,8 @@ impl Modify for ApiKeyAuth {
         //         )
         //     )
         // );
-
     }
 }
-
 
 #[derive(Serialize, ToSchema)]
 #[schema(title = "Error")]
@@ -163,9 +160,11 @@ impl IntoResponse for MalojaError {
             MalojaError::QueryError { message } => {
                 create_response(&self, StatusCode::BAD_REQUEST, message.clone())
             }
-            MalojaError::MissingField { field } => {
-                create_response(&self, StatusCode::BAD_REQUEST, format!("Missing field: {}", field.clone()))
-            }
+            MalojaError::MissingField { field } => create_response(
+                &self,
+                StatusCode::BAD_REQUEST,
+                format!("Missing field: {}", field.clone()),
+            ),
             MalojaError::FilesystemError { message, path: _ } => {
                 create_response(&self, StatusCode::INTERNAL_SERVER_ERROR, message.clone())
             }
@@ -178,9 +177,11 @@ impl IntoResponse for MalojaError {
             MalojaError::PermissionError { message } => {
                 create_response(&self, StatusCode::FORBIDDEN, message.clone())
             }
-            MalojaError::PasswordError => {
-                create_response(&self, StatusCode::BAD_REQUEST, String::from("Passwords must be at least 12 characters"))
-            }
+            MalojaError::PasswordError => create_response(
+                &self,
+                StatusCode::BAD_REQUEST,
+                String::from("Passwords must be at least 12 characters"),
+            ),
         }
     }
 }
@@ -329,10 +330,7 @@ async fn charts_tracks(
     let tracks = state.db.charts_tracks(&timerange, artist_id, album_id).await?;
     let tracks_api = tracks.into_iter().map(|t| t.into()).collect();
     let paginated = params_pagination.paginate_results(tracks_api);
-    Ok((
-        StatusCode::OK,
-        Json(paginated),
-    ))
+    Ok((StatusCode::OK, Json(paginated)))
 }
 
 #[utoipa::path(
@@ -354,10 +352,7 @@ async fn charts_artists(
     let artists = state.db.charts_artists(&timerange).await?;
     let artists_api = artists.into_iter().map(|a| a.into()).collect();
     let paginated = params_pagination.paginate_results(artists_api);
-    Ok((
-        StatusCode::OK,
-        Json(paginated),
-    ))
+    Ok((StatusCode::OK, Json(paginated)))
 }
 
 #[utoipa::path(
@@ -381,10 +376,7 @@ async fn charts_albums(
     let albums = state.db.charts_albums(&timerange, artist_id).await?;
     let albums_api = albums.into_iter().map(|a| a.into()).collect();
     let paginated_albums = params_pagination.paginate_results(albums_api);
-    Ok((
-        StatusCode::OK,
-        Json(paginated_albums),
-    ))
+    Ok((StatusCode::OK, Json(paginated_albums)))
 }
 
 #[utoipa::path(
@@ -409,8 +401,7 @@ async fn scrobbles(
     let artist_id = params_limit_artist.to_artist_id();
     let album_id = params_limit_album.to_album_id();
     let track_id = params_limit_track.to_track_id();
-    let scrobbles =
-        state.db.scrobbles(&timerange, artist_id, album_id, track_id, true).await?;
+    let scrobbles = state.db.scrobbles(&timerange, artist_id, album_id, track_id, true).await?;
     let scrobbles_api = scrobbles.into_iter().map(|s| s.into()).collect();
     let paginated_scrobbles = params_pagination.paginate_results(scrobbles_api);
     Ok((StatusCode::OK, Json(paginated_scrobbles)))
@@ -472,13 +463,11 @@ async fn performance(
     let album_id = params_limit_album.to_album_id();
     let track_id = params_limit_track.to_track_id();
 
-    let result =
-        state.db.performance(subranges, artist_id, album_id, track_id).await?;
+    let result = state.db.performance(subranges, artist_id, album_id, track_id).await?;
     let result_api = result.into_iter().map(|e| e.into()).collect();
     let paginated_performance = params_pagination.paginate_results(result_api);
     Ok((StatusCode::OK, Json(paginated_performance)))
 }
-
 
 #[utoipa::path(
     post,
@@ -508,11 +497,6 @@ async fn submit_scrobbles(
     let result_api = result_reads.into_iter().map(|s| s.into()).collect();
     Ok((StatusCode::OK, Json(result_api)))
 }
-
-
-
-
-
 
 // transformations between internal read/write structs and api definitions
 // a lot of boilerplate for what is exactly the same struct, but we want the
@@ -583,7 +567,7 @@ impl From<TrackRead> for Track {
             id: track.id,
             title: track.title,
             artists: track.artists.into_iter().map(|a| a.into()).collect(),
-            album: track.album.map(|a| a.into() ),
+            album: track.album.map(|a| a.into()),
             track_length: track.track_length,
         }
     }
@@ -612,15 +596,13 @@ impl From<ArtistReadContext> for ArtistContext {
 
 impl From<ArtistRead> for Artist {
     fn from(artist: ArtistRead) -> Self {
-        Artist {
-            id: artist.id,
-            name: artist.name,
-        }
+        Artist { id: artist.id, name: artist.name }
     }
 }
 
 impl<I, O> From<TopEntry<I>> for APITopEntry<O>
-where O: From<I>
+where
+    O: From<I>,
 {
     fn from(value: TopEntry<I>) -> Self {
         APITopEntry {
@@ -632,7 +614,8 @@ where O: From<I>
 }
 
 impl<I, O> From<ChartsEntry<I>> for APIChartsEntry<O>
-where O: From<I>
+where
+    O: From<I>,
 {
     fn from(value: ChartsEntry<I>) -> Self {
         APIChartsEntry {
@@ -645,18 +628,12 @@ where O: From<I>
 
 impl From<PulseEntry> for APIPulseEntry {
     fn from(value: PulseEntry) -> Self {
-        APIPulseEntry {
-            time_range: value.time_range.describe_short(),
-            scrobbles: value.scrobbles,
-        }
+        APIPulseEntry { time_range: value.time_range.describe_short(), scrobbles: value.scrobbles }
     }
 }
 
 impl From<PerformanceEntry> for APIPerformanceEntry {
     fn from(value: PerformanceEntry) -> Self {
-        APIPerformanceEntry {
-            time_range: value.time_range.describe_short(),
-            rank: value.rank,
-        }
+        APIPerformanceEntry { time_range: value.time_range.describe_short(), rank: value.rank }
     }
 }

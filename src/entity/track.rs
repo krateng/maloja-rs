@@ -1,11 +1,15 @@
-use std::collections::{BTreeSet, HashMap, HashSet};
-use super::{AlbumRead, AlbumWrite, ArtistReadContext, ArtistWriteContext, Album, Scrobble, Artist, TrackArtist, TrackArtistRelation, ArtistWrite, EntityWithArtwork, ArtworkColumn, ArtworkActiveModel};
-use sea_orm::entity::prelude::*;
-use sea_orm::Set;
-use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
+use super::{
+    Album, AlbumRead, AlbumWrite, Artist, ArtistReadContext, ArtistWrite, ArtistWriteContext,
+    ArtworkActiveModel, ArtworkColumn, EntityWithArtwork, Scrobble, TrackArtist,
+    TrackArtistRelation,
+};
 use crate::database::errors::MalojaError;
 use crate::database::normalize;
+use sea_orm::Set;
+use sea_orm::entity::prelude::*;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeSet, HashMap, HashSet};
+use utoipa::ToSchema;
 
 #[derive(Eq, PartialEq, Hash, Debug, Clone, DeriveEntityModel, Serialize)]
 #[sea_orm(table_name = "music_tracks")]
@@ -72,7 +76,8 @@ impl Related<TrackArtist> for Entity {
 impl EntityWithArtwork for Entity {
     const ARTWORK_COLUMN: ArtworkColumn = ArtworkColumn::TrackId;
     const INFO_URL: &str = "/track/";
-    const ARTWORK_ACTIVE_MODEL_CLAIMER: fn(ArtworkActiveModel, u32) -> ArtworkActiveModel = |m, x| { ArtworkActiveModel { track_id: Set(Some(x)), ..m } };
+    const ARTWORK_ACTIVE_MODEL_CLAIMER: fn(ArtworkActiveModel, u32) -> ArtworkActiveModel =
+        |m, x| ArtworkActiveModel { track_id: Set(Some(x)), ..m };
     const PLACEHOLDER_PATH: &str = "/placeholder/track.svg";
 }
 
@@ -105,29 +110,39 @@ pub struct TrackRead {
 #[derive(PartialEq, Eq, Hash, Clone)]
 pub(crate) enum UniqueTrack {
     ById(u32),
-    ByInfo{ normalized_title: String, artist_ids: BTreeSet<u32> },
+    ByInfo { normalized_title: String, artist_ids: BTreeSet<u32> },
 }
 
 impl TrackWrite {
-    pub(crate) fn unique(&self, map: &HashMap<ArtistWrite, u32>) -> Result<UniqueTrack, MalojaError> {
+    pub(crate) fn unique(
+        &self,
+        map: &HashMap<ArtistWrite, u32>,
+    ) -> Result<UniqueTrack, MalojaError> {
         match self.id {
             Some(id) => Ok(UniqueTrack::ById(id)),
             None => {
                 if let Some(title) = self.title.as_ref() {
-                    let artist_ids: Vec<u32> = self.artists.clone().unwrap_or_else(Vec::new).iter().map(
-                        |a| map.get(&a.clone().into_artist_write()).ok_or_else(
-                            || MalojaError::InternalError { message: "Map provided to resolve Artist IDs did not contain entry".to_string() }
-                        ).map(|x| x.to_owned()),
-                    ).collect::<Result<_, _>>()?;
+                    let artist_ids: Vec<u32> = self
+                        .artists
+                        .clone()
+                        .unwrap_or_else(Vec::new)
+                        .iter()
+                        .map(|a| {
+                            map.get(&a.clone().into_artist_write())
+                                .ok_or_else(|| MalojaError::InternalError {
+                                    message:
+                                        "Map provided to resolve Artist IDs did not contain entry"
+                                            .to_string(),
+                                })
+                                .map(|x| x.to_owned())
+                        })
+                        .collect::<Result<_, _>>()?;
                     Ok(UniqueTrack::ByInfo {
                         normalized_title: normalize(title),
                         artist_ids: artist_ids.into_iter().collect(),
                     })
-                }
-                else {
-                    Err(MalojaError::MissingField {
-                        field: "title".parse().unwrap()
-                    })
+                } else {
+                    Err(MalojaError::MissingField { field: "title".parse().unwrap() })
                 }
             }
         }

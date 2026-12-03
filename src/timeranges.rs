@@ -1,14 +1,17 @@
-use chrono::{naive::Days, DateTime, Datelike, Local, Month, Months, NaiveDate, NaiveTime, NaiveWeek, Utc, Weekday};
+use crate::database::errors::MalojaError;
+use chrono::{
+    DateTime, Datelike, Local, Month, Months, NaiveDate, NaiveTime, NaiveWeek, Utc, Weekday,
+    naive::Days,
+};
 use chrono_tz::Tz;
+use regex::Regex;
+use sea_orm::prelude::Date;
+use sea_orm::sea_query::prelude::rust_decimal::prelude::FromPrimitive;
 use serde::{Serialize, Serializer};
 use std::fmt::{Display, Formatter};
 use std::iter::successors;
 use std::sync::LazyLock;
-use regex::Regex;
-use sea_orm::prelude::Date;
-use sea_orm::sea_query::prelude::rust_decimal::prelude::FromPrimitive;
 use strum::Display;
-use crate::database::errors::MalojaError;
 
 const TIMEZONE: Tz = Tz::Europe__Vienna; //AEIOU
 const WEEK_BEGIN: Weekday = Weekday::Sun;
@@ -16,7 +19,8 @@ const FIRST_STAMP: i64 = 825092900; //TODO
 const OUT_OF_RANGE_PANIC: &str = "How are you still using Maloja???";
 const TIMEZONE_MIDNIGHT_PANIC: &str = "Please do not specify a timezone that can skip midnight.";
 
-pub const ALL_TIME: ValidTimeRange = ValidTimeRange(TimeRange::Composite { start: None, end: None });
+pub const ALL_TIME: ValidTimeRange =
+    ValidTimeRange(TimeRange::Composite { start: None, end: None });
 
 /// The basic time range types that correspond to gregorian units
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -31,15 +35,17 @@ impl BaseTimeRange {
         Ok(Self::Year { year })
     }
     fn month(year: u16, month: u8) -> Result<Self, MalojaError> {
-        let month = Month::from_u8(month-1).ok_or(MalojaError::ParseError {
+        let month = Month::from_u8(month - 1).ok_or(MalojaError::ParseError {
             message: format!("{} is not a valid month number", month),
         })?;
         Ok(Self::Month { year, month })
     }
     fn day(year: u16, month: u8, day: u8) -> Result<Self, MalojaError> {
-        let date = NaiveDate::from_ymd_opt(year as i32, month as u32, day as u32).ok_or(MalojaError::ParseError {
-            message: format!("{}/{}/{} is not a valid day", year, month, day),
-        })?;
+        let date = NaiveDate::from_ymd_opt(year as i32, month as u32, day as u32).ok_or(
+            MalojaError::ParseError {
+                message: format!("{}/{}/{} is not a valid day", year, month, day),
+            },
+        )?;
         Ok(Self::Day { date })
     }
     fn week(year: u16, week: u8) -> Result<Self, MalojaError> {
@@ -54,54 +60,50 @@ impl BaseTimeRange {
             });
         }
 
-        let week_start = week_year_start.checked_add_days(Days::new(((week as u64)-1) * 7)).expect(&OUT_OF_RANGE_PANIC);
+        let week_start = week_year_start
+            .checked_add_days(Days::new(((week as u64) - 1) * 7))
+            .expect(&OUT_OF_RANGE_PANIC);
         Ok(Self::Week { week: week_start.week(WEEK_BEGIN) })
-
     }
 
     fn from_string(input: &str) -> Result<Self, MalojaError> {
-        static YEAR_REGEX: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"^(\d{3,4})$").expect("Hard-coded Regex")
-        });
-        static MONTH_REGEX: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"^(\d{3,4})/([0-9]{1,2})$").expect("Hard-coded Regex")
-        });
+        static YEAR_REGEX: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"^(\d{3,4})$").expect("Hard-coded Regex"));
+        static MONTH_REGEX: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"^(\d{3,4})/([0-9]{1,2})$").expect("Hard-coded Regex"));
         static DAY_REGEX: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(r"^(\d{3,4})/([0-9]{1,2})/([0-9]{1,2})$").expect("Hard-coded Regex")
         });
-        static WEEK_REGEX: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"^(\d{3,4})[wW]([0-9]{1,2})$").expect("Hard-coded Regex")
-        });
+        static WEEK_REGEX: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"^(\d{3,4})[wW]([0-9]{1,2})$").expect("Hard-coded Regex"));
 
-        if let Some(caps) = YEAR_REGEX.captures(input)
-        {
+        if let Some(caps) = YEAR_REGEX.captures(input) {
             return BaseTimeRange::year(
                 caps[1].parse().expect("Regex should have prevented non-digits"),
             );
         }
-        if let Some(caps) = MONTH_REGEX.captures(input)
-        {
+        if let Some(caps) = MONTH_REGEX.captures(input) {
             return BaseTimeRange::month(
                 caps[1].parse().expect("Regex should have prevented non-digits"),
                 caps[2].parse().expect("Regex should have prevented non-digits"),
             );
         }
-        if let Some(caps) = DAY_REGEX.captures(input)
-        {
+        if let Some(caps) = DAY_REGEX.captures(input) {
             return BaseTimeRange::day(
                 caps[1].parse().expect("Regex should have prevented non-digits"),
                 caps[2].parse().expect("Regex should have prevented non-digits"),
                 caps[3].parse().expect("Regex should have prevented non-digits"),
             );
         }
-        if let Some(caps) = WEEK_REGEX.captures(input)
-        {
+        if let Some(caps) = WEEK_REGEX.captures(input) {
             return BaseTimeRange::week(
                 caps[1].parse().expect("Regex should have prevented non-digits"),
                 caps[2].parse().expect("Regex should have prevented non-digits"),
             );
         }
-        Err(MalojaError::ParseError { message: format!("Could not parse timerange specifier: {}", input) })
+        Err(MalojaError::ParseError {
+            message: format!("Could not parse timerange specifier: {}", input),
+        })
     }
 }
 
@@ -141,7 +143,10 @@ impl ValidTimeRange {
     pub fn from_string(input: &str) -> Result<Self, MalojaError> {
         Ok(ValidTimeRange(TimeRange::Simple(BaseTimeRange::from_string(input)?)))
     }
-    pub fn from_start_and_end_string(start: Option<&str>, end: Option<&str>) -> Result<Self, MalojaError> {
+    pub fn from_start_and_end_string(
+        start: Option<&str>,
+        end: Option<&str>,
+    ) -> Result<Self, MalojaError> {
         let mut result = Self::composite();
         if let Some(start) = start {
             result = result.set_new_start(BaseTimeRange::from_string(start)?)?;
@@ -158,7 +163,7 @@ impl ValidTimeRange {
             TimeRange::Composite { start, end } => (
                 None,
                 start.clone().map(|x| x.to_query_argument()),
-                end.clone().map(|x| x.to_query_argument())
+                end.clone().map(|x| x.to_query_argument()),
             ),
         }
     }
@@ -186,29 +191,37 @@ impl ValidTimeRange {
     fn set_new_start(mut self, new: BaseTimeRange) -> Result<Self, MalojaError> {
         match &mut self.0 {
             TimeRange::Composite { start, end } => {
-                if let Some(end) = end && new.naive_date_boundaries().0 > end.naive_date_boundaries().1 {
-                    return Err(MalojaError::ParseError { message: "Start Range cannot be after End Range".to_string() });
+                if let Some(end) = end
+                    && new.naive_date_boundaries().0 > end.naive_date_boundaries().1
+                {
+                    return Err(MalojaError::ParseError {
+                        message: "Start Range cannot be after End Range".to_string(),
+                    });
                 }
                 *start = Some(new);
                 Ok(self)
             }
-            _ => {
-                Err(MalojaError::TimeError { message: "Cannot call composite methods on non-composite time range!".to_string() })
-            }
+            _ => Err(MalojaError::TimeError {
+                message: "Cannot call composite methods on non-composite time range!".to_string(),
+            }),
         }
     }
     fn set_new_end(mut self, new: BaseTimeRange) -> Result<Self, MalojaError> {
         match &mut self.0 {
             TimeRange::Composite { start, end } => {
-                if let Some(start) = start && start.naive_date_boundaries().0 > new.naive_date_boundaries().1 {
-                    return Err(MalojaError::ParseError { message: "Start Range cannot be after End Range".to_string() });
+                if let Some(start) = start
+                    && start.naive_date_boundaries().0 > new.naive_date_boundaries().1
+                {
+                    return Err(MalojaError::ParseError {
+                        message: "Start Range cannot be after End Range".to_string(),
+                    });
                 }
                 *end = Some(new);
                 Ok(self)
             }
-            _ => {
-                Err(MalojaError::TimeError { message: "Cannot call composite methods on non-composite time range!".to_string() })
-            }
+            _ => Err(MalojaError::TimeError {
+                message: "Cannot call composite methods on non-composite time range!".to_string(),
+            }),
         }
     }
     pub fn with_start_year(mut self, year: u16) -> Result<Self, MalojaError> {
@@ -245,49 +258,49 @@ impl ValidTimeRange {
     }
 }
 
-
 impl ValidTimeRange {
     pub fn datetime_boundaries(&self) -> (DateTime<Tz>, DateTime<Tz>) {
         match &self.0 {
             TimeRange::Simple(base) => base.datetime_boundaries(),
-            TimeRange::Composite { start, end } => {
-                (
-                    match start {
-                        None => DateTime::from_timestamp(FIRST_STAMP, 0).expect("Hard-coded timestamp should not fail").with_timezone(&TIMEZONE),
-                        Some(start) => start.datetime_boundaries().0,
-                    },
-                    match end {
-                        None => Utc::now()
-                            .with_timezone(&TIMEZONE)
-                            .date_naive()
-                            .succ_opt().expect(OUT_OF_RANGE_PANIC)
-                            .and_time(NaiveTime::MIN)
-                            .and_local_timezone(TIMEZONE)
-                            .earliest()
-                            .expect(TIMEZONE_MIDNIGHT_PANIC),
-                        Some(end) => end.datetime_boundaries().1,
-                    }
-                )
-            }
+            TimeRange::Composite { start, end } => (
+                match start {
+                    None => DateTime::from_timestamp(FIRST_STAMP, 0)
+                        .expect("Hard-coded timestamp should not fail")
+                        .with_timezone(&TIMEZONE),
+                    Some(start) => start.datetime_boundaries().0,
+                },
+                match end {
+                    None => Utc::now()
+                        .with_timezone(&TIMEZONE)
+                        .date_naive()
+                        .succ_opt()
+                        .expect(OUT_OF_RANGE_PANIC)
+                        .and_time(NaiveTime::MIN)
+                        .and_local_timezone(TIMEZONE)
+                        .earliest()
+                        .expect(TIMEZONE_MIDNIGHT_PANIC),
+                    Some(end) => end.datetime_boundaries().1,
+                },
+            ),
         }
     }
 
     pub fn timestamp_boundaries(&self) -> (i64, i64) {
         let (start, end) = self.datetime_boundaries();
-        (start.timestamp(), end.timestamp()-1)
+        (start.timestamp(), end.timestamp() - 1)
     }
 
     pub fn previous(&self) -> Option<Self> {
         match &self.0 {
-            TimeRange::Simple(inner) => inner.previous().map(|prev_inner| ValidTimeRange(TimeRange::Simple(prev_inner))),
+            TimeRange::Simple(inner) => {
+                inner.previous().map(|prev_inner| ValidTimeRange(TimeRange::Simple(prev_inner)))
+            }
             TimeRange::Composite { start: Some(start), end: Some(end) } => {
                 todo!()
-            },
+            }
             TimeRange::Composite { start: Some(start), end: None } => {
                 // open ended ranges have exactly one previous - the complement
-                Some(ValidTimeRange(TimeRange::Composite {
-                    start: None, end: start.previous()
-                }))
+                Some(ValidTimeRange(TimeRange::Composite { start: None, end: start.previous() }))
             }
             TimeRange::Composite { start: None, end } => {
                 // ranges without a start have no previous
@@ -297,16 +310,16 @@ impl ValidTimeRange {
     }
     pub fn next(&self) -> Option<Self> {
         match &self.0 {
-            TimeRange::Simple(inner) => inner.next().map(|next_inner| ValidTimeRange(TimeRange::Simple(next_inner))),
+            TimeRange::Simple(inner) => {
+                inner.next().map(|next_inner| ValidTimeRange(TimeRange::Simple(next_inner)))
+            }
             TimeRange::Composite { start: Some(start), end: Some(end) } => {
                 todo!()
-            },
+            }
             TimeRange::Composite { start: None, end: Some(end) } => {
                 // open started ranges have exactly one next - the complement
-                Some(ValidTimeRange(TimeRange::Composite {
-                    start: end.next(), end: None
-                }))
-            },
+                Some(ValidTimeRange(TimeRange::Composite { start: end.next(), end: None }))
+            }
             TimeRange::Composite { start, end: None } => {
                 // ranges without an end have no next
                 None
@@ -322,20 +335,30 @@ impl ValidTimeRange {
     pub fn describe(&self) -> String {
         match &self.0 {
             TimeRange::Simple(base) => base.describe(),
-            TimeRange::Composite { start: Some(start), end: Some(end) } => format!("{} to {}", start.describe(), end.describe()),
-            TimeRange::Composite { start: Some(start), end: None } => format!("From {}", start.describe()),
-            TimeRange::Composite { start: None, end: Some(end) } => format!("Until {}", end.describe()),
-            TimeRange::Composite { start: None, end: None } => "All Time".to_string()
+            TimeRange::Composite { start: Some(start), end: Some(end) } => {
+                format!("{} to {}", start.describe(), end.describe())
+            }
+            TimeRange::Composite { start: Some(start), end: None } => {
+                format!("From {}", start.describe())
+            }
+            TimeRange::Composite { start: None, end: Some(end) } => {
+                format!("Until {}", end.describe())
+            }
+            TimeRange::Composite { start: None, end: None } => "All Time".to_string(),
         }
     }
 
     pub fn describe_short(&self) -> String {
         match &self.0 {
             TimeRange::Simple(base) => base.describe_short(),
-            TimeRange::Composite { start: Some(start), end: Some(end) } => format!("{}-{}", start.describe(), end.describe()),
-            TimeRange::Composite { start: Some(start), end: None } => format!("{}+", start.describe()),
+            TimeRange::Composite { start: Some(start), end: Some(end) } => {
+                format!("{}-{}", start.describe(), end.describe())
+            }
+            TimeRange::Composite { start: Some(start), end: None } => {
+                format!("{}+", start.describe())
+            }
             TimeRange::Composite { start: None, end: Some(end) } => format!("-{}", end.describe()),
-            TimeRange::Composite { start: None, end: None } => "ALL".to_string()
+            TimeRange::Composite { start: None, end: None } => "ALL".to_string(),
         }
     }
 
@@ -343,32 +366,33 @@ impl ValidTimeRange {
         let now = Local::now();
         if self.includes_timestamp(now.timestamp()) {
             match self.0 {
-                TimeRange::Simple(BaseTimeRange::Day {..}) => "Today".to_string(),
-                TimeRange::Simple(BaseTimeRange::Week {..}) => "This Week".to_string(),
-                TimeRange::Simple(BaseTimeRange::Month {..}) => "This Month".to_string(),
-                TimeRange::Simple(BaseTimeRange::Year {..}) => "This Year".to_string(),
-                _ => self.describe()
+                TimeRange::Simple(BaseTimeRange::Day { .. }) => "Today".to_string(),
+                TimeRange::Simple(BaseTimeRange::Week { .. }) => "This Week".to_string(),
+                TimeRange::Simple(BaseTimeRange::Month { .. }) => "This Month".to_string(),
+                TimeRange::Simple(BaseTimeRange::Year { .. }) => "This Year".to_string(),
+                _ => self.describe(),
             }
-        }
-        else if let Some(a) = self.previous() && a.includes_timestamp(now.timestamp()) {
+        } else if let Some(a) = self.previous()
+            && a.includes_timestamp(now.timestamp())
+        {
             match self.0 {
-                TimeRange::Simple(BaseTimeRange::Day {..}) => "Yesterday".to_string(),
-                TimeRange::Simple(BaseTimeRange::Week {..}) => "Last Week".to_string(),
-                TimeRange::Simple(BaseTimeRange::Month {..}) => "Last Month".to_string(),
-                TimeRange::Simple(BaseTimeRange::Year {..}) => "Last Year".to_string(),
-                _ => self.describe()
+                TimeRange::Simple(BaseTimeRange::Day { .. }) => "Yesterday".to_string(),
+                TimeRange::Simple(BaseTimeRange::Week { .. }) => "Last Week".to_string(),
+                TimeRange::Simple(BaseTimeRange::Month { .. }) => "Last Month".to_string(),
+                TimeRange::Simple(BaseTimeRange::Year { .. }) => "Last Year".to_string(),
+                _ => self.describe(),
             }
-        }
-        else if let Some(a) = self.next() && a.includes_timestamp(now.timestamp()) {
+        } else if let Some(a) = self.next()
+            && a.includes_timestamp(now.timestamp())
+        {
             match self.0 {
-                TimeRange::Simple(BaseTimeRange::Day {..}) => "Tomorrow".to_string(),
-                TimeRange::Simple(BaseTimeRange::Week {..}) => "Next Week".to_string(),
-                TimeRange::Simple(BaseTimeRange::Month {..}) => "Next Month".to_string(),
-                TimeRange::Simple(BaseTimeRange::Year {..}) => "Next Year".to_string(),
-                _ => self.describe()
+                TimeRange::Simple(BaseTimeRange::Day { .. }) => "Tomorrow".to_string(),
+                TimeRange::Simple(BaseTimeRange::Week { .. }) => "Next Week".to_string(),
+                TimeRange::Simple(BaseTimeRange::Month { .. }) => "Next Month".to_string(),
+                TimeRange::Simple(BaseTimeRange::Year { .. }) => "Next Year".to_string(),
+                _ => self.describe(),
             }
-        }
-        else {
+        } else {
             self.describe()
             // TODO
         }
@@ -382,7 +406,10 @@ impl ValidTimeRange {
         let first_base_obj = match subrange_type {
             RangeType::Day => BaseTimeRange::Day { date: first.date_naive() },
             RangeType::Week => BaseTimeRange::Week { week: first.date_naive().week(WEEK_BEGIN) },
-            RangeType::Month => BaseTimeRange::Month { year: first.year() as u16, month: Month::from_u32(first.date_naive().month()).expect("What") },
+            RangeType::Month => BaseTimeRange::Month {
+                year: first.year() as u16,
+                month: Month::from_u32(first.date_naive().month()).expect("What"),
+            },
             RangeType::Year => BaseTimeRange::Year { year: first.year() as u16 },
         };
         let first_range = ValidTimeRange(TimeRange::Simple(first_base_obj));
@@ -390,8 +417,9 @@ impl ValidTimeRange {
         let ranges: Vec<ValidTimeRange> = successors(Some(first_range), |prev| {
             // datetime boundaries always get the border, which means if we convert to timestamp, we get
             // the one that counts for the next range
-            if !prev.includes_timestamp(last.timestamp()-1) { prev.next() } else { None }
-        }).collect();
+            if !prev.includes_timestamp(last.timestamp() - 1) { prev.next() } else { None }
+        })
+        .collect();
 
         ranges
     }
@@ -404,39 +432,27 @@ impl BaseTimeRange {
     fn naive_date_boundaries(&self) -> (NaiveDate, NaiveDate) {
         match self {
             BaseTimeRange::Day { date } => {
-                (
-                    *date,
-                    date.checked_add_days(Days::new(1)).expect(&OUT_OF_RANGE_PANIC)
-                )
+                (*date, date.checked_add_days(Days::new(1)).expect(&OUT_OF_RANGE_PANIC))
             }
-            BaseTimeRange::Week { week } => {
-                (
-                    week.first_day(),
-                    week.last_day()
-                )
-            }
+            BaseTimeRange::Week { week } => (week.first_day(), week.last_day()),
             BaseTimeRange::Month { year, month } => {
-                let first_day = Date::from_ymd_opt(*year as i32, month.number_from_month(), 1).expect(&OUT_OF_RANGE_PANIC);
+                let first_day = Date::from_ymd_opt(*year as i32, month.number_from_month(), 1)
+                    .expect(&OUT_OF_RANGE_PANIC);
                 (
                     first_day,
-                    first_day.checked_add_months(Months::new(1)).expect(&OUT_OF_RANGE_PANIC)
+                    first_day.checked_add_months(Months::new(1)).expect(&OUT_OF_RANGE_PANIC),
                 )
             }
-            BaseTimeRange::Year { year } => {
-                (
-                    NaiveDate::from_ymd_opt(*year as i32, 1, 1).expect(&OUT_OF_RANGE_PANIC),
-                    NaiveDate::from_ymd_opt((*year as i32)+1, 1, 1).expect(&OUT_OF_RANGE_PANIC)
-                )
-            }
+            BaseTimeRange::Year { year } => (
+                NaiveDate::from_ymd_opt(*year as i32, 1, 1).expect(&OUT_OF_RANGE_PANIC),
+                NaiveDate::from_ymd_opt((*year as i32) + 1, 1, 1).expect(&OUT_OF_RANGE_PANIC),
+            ),
         }
     }
 
     fn datetime_boundaries(&self) -> (DateTime<Tz>, DateTime<Tz>) {
         let (date_begin, date_after) = self.naive_date_boundaries();
-        (
-            local_midnight(&date_begin),
-            local_midnight(&date_after)
-        )
+        (local_midnight(&date_begin), local_midnight(&date_after))
     }
 
     fn previous(&self) -> Option<Self> {
@@ -452,12 +468,11 @@ impl BaseTimeRange {
             }
             BaseTimeRange::Week { week } => {
                 let first_day = week.checked_first_day().expect(&OUT_OF_RANGE_PANIC);
-                let first_day_last_week = first_day.checked_sub_days(Days::new(7)).expect(&OUT_OF_RANGE_PANIC);
+                let first_day_last_week =
+                    first_day.checked_sub_days(Days::new(7)).expect(&OUT_OF_RANGE_PANIC);
                 Some(BaseTimeRange::Week { week: first_day_last_week.week(WEEK_BEGIN) })
             }
-            BaseTimeRange::Year { year } => {
-                Some(BaseTimeRange::Year { year: *year-1 })
-            }
+            BaseTimeRange::Year { year } => Some(BaseTimeRange::Year { year: *year - 1 }),
         }
     }
     fn next(&self) -> Option<Self> {
@@ -473,12 +488,11 @@ impl BaseTimeRange {
             }
             BaseTimeRange::Week { week } => {
                 let first_day = week.checked_first_day().expect(&OUT_OF_RANGE_PANIC);
-                let first_day_next_week = first_day.checked_add_days(Days::new(7)).expect(&OUT_OF_RANGE_PANIC);
+                let first_day_next_week =
+                    first_day.checked_add_days(Days::new(7)).expect(&OUT_OF_RANGE_PANIC);
                 Some(BaseTimeRange::Week { week: first_day_next_week.week(WEEK_BEGIN) })
             }
-            BaseTimeRange::Year { year } => {
-                Some(BaseTimeRange::Year { year: *year+1 })
-            }
+            BaseTimeRange::Year { year } => Some(BaseTimeRange::Year { year: *year + 1 }),
         }
     }
 
@@ -500,7 +514,9 @@ impl BaseTimeRange {
                 let (y, w) = get_year_and_number_of_week(week);
                 format!("{}W{}", y, w)
             }
-            BaseTimeRange::Month { year, month } => format!("{}/{}", year, month.number_from_month()),
+            BaseTimeRange::Month { year, month } => {
+                format!("{}/{}", year, month.number_from_month())
+            }
             BaseTimeRange::Year { year } => format!("{}", year),
         }
     }
@@ -508,25 +524,28 @@ impl BaseTimeRange {
     fn to_query_argument(&self) -> String {
         self.describe_short()
     }
-
 }
 
-
-
-
 impl RangeType {
-
     pub fn get_current(&self) -> ValidTimeRange {
         let now = Utc::now().with_timezone(&TIMEZONE);
         match self {
-            RangeType::Day => ValidTimeRange(TimeRange::Simple(BaseTimeRange::Day { date: now.date_naive() })),
-            RangeType::Week => ValidTimeRange(TimeRange::Simple(BaseTimeRange::Week { week: now.date_naive().week(WEEK_BEGIN) })),
-            RangeType::Month => ValidTimeRange(TimeRange::Simple(BaseTimeRange::Month { year: now.year() as u16, month: Month::from_u32(now.month()).expect("What") })),
-            RangeType::Year => ValidTimeRange(TimeRange::Simple(BaseTimeRange::Year { year: now.year() as u16 })),
+            RangeType::Day => {
+                ValidTimeRange(TimeRange::Simple(BaseTimeRange::Day { date: now.date_naive() }))
+            }
+            RangeType::Week => ValidTimeRange(TimeRange::Simple(BaseTimeRange::Week {
+                week: now.date_naive().week(WEEK_BEGIN),
+            })),
+            RangeType::Month => ValidTimeRange(TimeRange::Simple(BaseTimeRange::Month {
+                year: now.year() as u16,
+                month: Month::from_u32(now.month()).expect("What"),
+            })),
+            RangeType::Year => {
+                ValidTimeRange(TimeRange::Simple(BaseTimeRange::Year { year: now.year() as u16 }))
+            }
         }
     }
 }
-
 
 // This is used for the askama rendering
 impl Display for ValidTimeRange {
@@ -548,7 +567,10 @@ impl Serialize for ValidTimeRange {
 // helpers
 
 fn local_midnight(day: &NaiveDate) -> DateTime<Tz> {
-    day.and_time(NaiveTime::MIN).and_local_timezone(TIMEZONE).earliest().expect(&TIMEZONE_MIDNIGHT_PANIC)
+    day.and_time(NaiveTime::MIN)
+        .and_local_timezone(TIMEZONE)
+        .earliest()
+        .expect(&TIMEZONE_MIDNIGHT_PANIC)
 }
 
 fn get_year_and_number_of_week(week: &NaiveWeek) -> (i32, u8) {
@@ -557,32 +579,29 @@ fn get_year_and_number_of_week(week: &NaiveWeek) -> (i32, u8) {
     // cant be previous year if our week begin is in this year
     if get_pseudo_week_year_start(next_year) == week.first_day() {
         (next_year, 1)
-    }
-    else {
+    } else {
         let this_year_start = get_pseudo_week_year_start(our_year);
         let days_diff = (week.first_day() - this_year_start).num_days();
         assert_eq!(days_diff % 7, 0);
-        (our_year, ((days_diff / 7)+1) as u8)
+        (our_year, ((days_diff / 7) + 1) as u8)
     }
-
-
 }
 
 /// Get the first day of the 'year' of weeks that corresponds to this year, i.e. W1-W52/W53 of this year
 fn get_pseudo_week_year_start(year: i32) -> NaiveDate {
-    let first_day_this_year = NaiveDate::from_ymd_opt(year, 1, 1).expect("Every year must have 1/1");
+    let first_day_this_year =
+        NaiveDate::from_ymd_opt(year, 1, 1).expect("Every year must have 1/1");
     // how many days into the week are we at the start of the year
     let week_offset: u8 = first_day_this_year.weekday().days_since(WEEK_BEGIN) as u8;
 
-    let first_week_start =
-        if week_offset < 3 {
-            // if more than half of the week is in this year, count this as the first week (so the year to week shift is -this)
-            first_day_this_year.checked_sub_days(Days::new(week_offset as u64))
-        }
-        else {
-            // otherwise, count the next as the first week, so the remainder days are the year to week shift
-            first_day_this_year.checked_add_days(Days::new((7-week_offset) as u64))
-        }.expect(&OUT_OF_RANGE_PANIC);
+    let first_week_start = if week_offset < 3 {
+        // if more than half of the week is in this year, count this as the first week (so the year to week shift is -this)
+        first_day_this_year.checked_sub_days(Days::new(week_offset as u64))
+    } else {
+        // otherwise, count the next as the first week, so the remainder days are the year to week shift
+        first_day_this_year.checked_add_days(Days::new((7 - week_offset) as u64))
+    }
+    .expect(&OUT_OF_RANGE_PANIC);
 
     first_week_start
 }

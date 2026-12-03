@@ -1,8 +1,7 @@
 // Internal helper structs for different stats, match the API schema closely
 
-use crate::timeranges::{ValidTimeRange};
+use crate::timeranges::ValidTimeRange;
 use serde::Serialize;
-
 
 #[derive(Serialize, Clone, Debug)]
 pub struct ChartsEntry<T> {

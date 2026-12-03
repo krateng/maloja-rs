@@ -1,17 +1,21 @@
-use std::io::Cursor;
-use std::fs::{write, remove_file};
-use axum::body::Bytes;
 use crate::AppState;
 use crate::database::errors::MalojaError;
+use crate::database::repository::auth::auth_check::ImageUploadPermit;
 use crate::entity::{EntityWithArtwork, FileIdentifier};
-use image::{ImageReader, Limits};
+use axum::body::Bytes;
 use image::codecs::avif::AvifEncoder;
 use image::imageops::FilterType;
+use image::{ImageReader, Limits};
 use log::warn;
-use crate::database::repository::auth::auth_check::ImageUploadPermit;
+use std::fs::{remove_file, write};
+use std::io::Cursor;
 
-pub async fn set_local_file<T: EntityWithArtwork>(state: &AppState, entity_id: u32, image: Bytes, permit: &ImageUploadPermit) -> Result<(), MalojaError> {
-
+pub async fn set_local_file<T: EntityWithArtwork>(
+    state: &AppState,
+    entity_id: u32,
+    image: Bytes,
+    permit: &ImageUploadPermit,
+) -> Result<(), MalojaError> {
     let normalized = normalize(&image, 400)?;
 
     // write file to disk
@@ -30,7 +34,6 @@ pub async fn set_local_file<T: EntityWithArtwork>(state: &AppState, entity_id: u
             warn!("Failed to remove file {:?}: {:?}", to_purge, e);
         });
     }
-
 
     Ok(())
 }

@@ -1,15 +1,15 @@
-use axum::extract::{Query, State};
-use axum::{Extension, Form};
-use axum::response::{Html, IntoResponse, Response, Redirect};
-use axum_extra::extract::cookie::{Cookie, SameSite};
-use axum_extra::extract::CookieJar;
-use serde::{Deserialize, Serialize};
-use serde_with::{serde_as, DisplayFromStr};
-use time::Duration;
 use crate::AppState;
 use crate::database::repository::auth::auth_check::Authorization;
 use crate::entity::ClientType;
 use crate::server::notifications::Notification;
+use axum::extract::{Query, State};
+use axum::response::{Html, IntoResponse, Redirect, Response};
+use axum::{Extension, Form};
+use axum_extra::extract::CookieJar;
+use axum_extra::extract::cookie::{Cookie, SameSite};
+use serde::{Deserialize, Serialize};
+use serde_with::{DisplayFromStr, serde_as};
+use time::Duration;
 
 #[serde_as]
 #[derive(Deserialize, Debug)]
@@ -17,16 +17,16 @@ use crate::server::notifications::Notification;
 pub enum FormAuth {
     Revoke {
         #[serde_as(as = "DisplayFromStr")]
-        client_id: u32
+        client_id: u32,
     },
     Reissue {
         #[serde_as(as = "DisplayFromStr")]
-        client_id: u32
+        client_id: u32,
     },
     ChangeType {
         #[serde_as(as = "DisplayFromStr")]
         client_id: u32,
-        target_type: ClientType
+        target_type: ClientType,
     },
     Create {
         client_type: ClientType,
@@ -39,7 +39,7 @@ pub enum FormAuth {
     },
     ClearUnused {
         client_type: ClientType,
-    }
+    },
 }
 
 pub async fn post_admin_auth(
@@ -55,7 +55,10 @@ pub async fn post_admin_auth(
         }
         FormAuth::Reissue { client_id } => {
             let token = state.db.rotate_key(client_id, Some(true), &needed_permit).await.unwrap();
-            redirect_with_flash_cookie("/admin_auth", Notification::ApiKeyReissued { token: token.show() })
+            redirect_with_flash_cookie(
+                "/admin_auth",
+                Notification::ApiKeyReissued { token: token.show() },
+            )
         }
         FormAuth::Revoke { client_id } => {
             // also rotate key, new one is ignored but just in case
@@ -64,7 +67,10 @@ pub async fn post_admin_auth(
         }
         FormAuth::Create { client_type, identifier } => {
             let token = state.db.create_api_key(identifier, &needed_permit).await.unwrap();
-            redirect_with_flash_cookie("/admin_auth", Notification::ApiKeyGenerated { token: token.show() })
+            redirect_with_flash_cookie(
+                "/admin_auth",
+                Notification::ApiKeyGenerated { token: token.show() },
+            )
         }
         FormAuth::ClearUnused { client_type } => {
             state.db.clear_unused(client_type, &needed_permit).await.unwrap();
@@ -73,11 +79,14 @@ pub async fn post_admin_auth(
         FormAuth::SetPassword { password, password_confirm } => {
             if password != password_confirm {
                 redirect_with_flash_cookie("/admin_auth", Notification::PasswordsDoNotMatch)
-            }
-            else {
+            } else {
                 match state.db.set_password(password, &needed_permit).await {
-                    Ok(_) => redirect_with_flash_cookie("/admin_auth", Notification::PasswordChanged),
-                    Err(_) => redirect_with_flash_cookie("/admin_auth", Notification::PasswordInvalid)
+                    Ok(_) => {
+                        redirect_with_flash_cookie("/admin_auth", Notification::PasswordChanged)
+                    }
+                    Err(_) => {
+                        redirect_with_flash_cookie("/admin_auth", Notification::PasswordInvalid)
+                    }
                 }
             }
         }

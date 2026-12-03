@@ -1,8 +1,8 @@
-use sea_orm::{ActiveModelBehavior, DeriveEntityModel};
-use sea_orm::entity::prelude::*;
-use serde::{Deserialize, Serialize};
-use crate::entity::auth::ClientType;
 use crate::entity::Scrobble;
+use crate::entity::auth::ClientType;
+use sea_orm::entity::prelude::*;
+use sea_orm::{ActiveModelBehavior, DeriveEntityModel};
+use serde::{Deserialize, Serialize};
 
 #[derive(Eq, PartialEq, Hash, Debug, Clone, DeriveEntityModel)]
 #[sea_orm(table_name = "auth_clients")]
@@ -31,7 +31,6 @@ pub struct Model {
     pub valid_until: Option<i64>,
 
     pub client_type: ClientType,
-
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

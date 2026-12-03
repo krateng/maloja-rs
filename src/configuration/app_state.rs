@@ -1,18 +1,18 @@
-use std::{env, fs};
-use std::fs::{exists, remove_file, OpenOptions};
-use std::path::PathBuf;
-use confique::Config;
-use log::warn;
-use crate::configuration::config::{get_config_file_path, MalojaConfig};
+use crate::configuration::config::{MalojaConfig, get_config_file_path};
 use crate::database::errors::MalojaError;
 use crate::database::repository::MalojaDB;
+use confique::Config;
+use log::warn;
+use std::fs::{OpenOptions, exists, remove_file};
+use std::path::PathBuf;
+use std::{env, fs};
 
 #[derive(Clone)]
 pub struct AppState {
     pub folders: ApplicationFolders,
     pub config: MalojaConfig,
     //pub db_connection: DatabaseConnection,
-    pub db: MalojaDB
+    pub db: MalojaDB,
 }
 
 #[derive(Clone)]
@@ -34,20 +34,19 @@ impl ApplicationFolders {
 pub struct ApplicationSubfolders {
     pub local_images: PathBuf,
     pub cached_images: PathBuf,
-
 }
 
 async fn ensure_folder(folder: &PathBuf, write: bool) -> Result<(), MalojaError> {
     fs::create_dir_all(folder)?;
     if write {
         let test_file = folder.join(".write_test");
-        OpenOptions::new().write(true).create(true).truncate(true).open(&test_file)
-            .map_err(|e| MalojaError::FilesystemError { message: e.to_string(), path: Some(folder.clone()) })?;
+        OpenOptions::new().write(true).create(true).truncate(true).open(&test_file).map_err(
+            |e| MalojaError::FilesystemError { message: e.to_string(), path: Some(folder.clone()) },
+        )?;
         remove_file(&test_file)?;
     }
     Ok(())
 }
-
 
 impl AppState {
     pub async fn new(custom_folders: Option<ApplicationFolders>) -> Result<Self, MalojaError> {
@@ -60,7 +59,9 @@ impl AppState {
             config: PathBuf::from(
                 env::var("MALOJA_CONFIG_PATH").unwrap_or(String::from("/etc/maloja")),
             ),
-            logs: PathBuf::from(env::var("MALOJA_LOG_PATH").unwrap_or(String::from("/var/log/maloja"))),
+            logs: PathBuf::from(
+                env::var("MALOJA_LOG_PATH").unwrap_or(String::from("/var/log/maloja")),
+            ),
         });
 
         ensure_folder(&af.data, true).await?;
@@ -84,12 +85,6 @@ impl AppState {
             MalojaConfig::builder().load().unwrap()
         });
         let db = MalojaDB::new(&af).await?;
-        Ok(AppState {
-            folders: af,
-            config: mc,
-            db: db,
-        })
-
+        Ok(AppState { folders: af, config: mc, db: db })
     }
 }
-

@@ -1,19 +1,20 @@
+use crate::configuration::app_state::AppState;
+use axum::handler::Handler;
 use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
-use axum::handler::Handler;
 use serde_json::json;
 use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
-use crate::configuration::app_state::AppState;
 
 mod audioscrobbler;
 mod listenbrainz;
 mod maloja_1;
 mod maloja_2;
 
-const APIS: [ScrobbleAPI; 4] = [listenbrainz::API, audioscrobbler::API, maloja_2::API, maloja_1::API];
+const APIS: [ScrobbleAPI; 4] =
+    [listenbrainz::API, audioscrobbler::API, maloja_2::API, maloja_1::API];
 
 pub struct ScrobbleAPI {
     pub prefix: &'static str,

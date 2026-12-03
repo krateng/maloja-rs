@@ -1,6 +1,10 @@
+edition = "2024"
+style_edition = "2024"
+
 reorder_imports = true
 group_imports = "StdExternalCrate"
 imports_granularity = "Crate"
 imports_layout = "HorizontalVertical"
 control_brace_style = "ClosingNextLine"
 use_small_heuristics = "Max"
+short_array_element_width_threshold = 20

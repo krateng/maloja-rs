@@ -1,10 +1,10 @@
+use crate::configuration::app_state::{AppState, ApplicationFolders};
+use confique::{Config, toml};
 use std::fs::File;
 use std::io;
 use std::io::Write;
 use std::net::IpAddr;
 use std::path::PathBuf;
-use confique::{toml, Config};
-use crate::configuration::app_state::{AppState, ApplicationFolders};
 
 #[derive(Config, Debug, Clone)]
 pub struct MalojaConfig {

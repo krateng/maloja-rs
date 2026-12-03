@@ -1,30 +1,21 @@
 use crate::database::errors::MalojaError;
-use crate::database::repository::{MalojaDB};
+use crate::database::repository::MalojaDB;
+use crate::database::repository::helpers::{SingleFilter, ensure_single_filter};
 use crate::database::views::ChartsEntry;
 use crate::entity;
 use crate::entity::{
-    album::{
-        AlbumRead, Column as AlbumColumn,
-        Entity as Album,
-    },
+    album::{AlbumRead, Column as AlbumColumn, Entity as Album},
     album_artist::Column as AlbumArtistColumn,
-    artist::{
-        ArtistRead, Column as ArtistColumn,
-        Entity as Artist,
-    },
+    artist::{ArtistRead, Column as ArtistColumn, Entity as Artist},
     scrobble::Column as ScrobbleColumn,
-    track::{
-        Column as TrackColumn, Entity as Track
-        , TrackRead,
-    },
+    track::{Column as TrackColumn, Entity as Track, TrackRead},
     track_artist::Column as TrackArtistColumn,
 };
-use crate::timeranges::{ValidTimeRange};
+use crate::timeranges::ValidTimeRange;
+use sea_orm::sea_query::Expr;
 use sea_orm::{
     ColumnTrait, EntityTrait, JoinType, QueryFilter, QueryOrder, QuerySelect, RelationTrait,
 };
-use sea_orm::sea_query::Expr;
-use crate::database::repository::helpers::{ensure_single_filter, SingleFilter};
 // Alright for all selections, we dont join with additional information - modularity over query performance for now
 // we generate stats over IDs and use batch resolve with id maps
 
@@ -44,7 +35,10 @@ impl MalojaDB {
             .column_as(TrackColumn::Id, "track_id")
             .column_as(ScrobbleColumn::Timestamp.count(), "scrobbles")
             // TODO AVOID RAW SQL
-            .column_as(Expr::cust("RANK() OVER (ORDER BY COUNT(music_scrobbles.timestamp) DESC)"), "rank")
+            .column_as(
+                Expr::cust("RANK() OVER (ORDER BY COUNT(music_scrobbles.timestamp) DESC)"),
+                "rank",
+            )
             .group_by(TrackColumn::Id);
 
         match real_filter {
@@ -94,7 +88,10 @@ impl MalojaDB {
             .column_as(ArtistColumn::Id, "artist_id")
             .column_as(ScrobbleColumn::Timestamp.count(), "scrobbles")
             // TODO AVOID RAW SQL
-            .column_as(Expr::cust("RANK() OVER (ORDER BY COUNT(music_scrobbles.timestamp) DESC)"), "rank")
+            .column_as(
+                Expr::cust("RANK() OVER (ORDER BY COUNT(music_scrobbles.timestamp) DESC)"),
+                "rank",
+            )
             .filter(ScrobbleColumn::Timestamp.between(from_ts, to_ts))
             .group_by(ArtistColumn::Id)
             .order_by_desc(ScrobbleColumn::Timestamp.count());
@@ -129,7 +126,10 @@ impl MalojaDB {
             .column_as(AlbumColumn::Id, "album_id")
             .column_as(ScrobbleColumn::Timestamp.count(), "scrobbles")
             // TODO AVOID RAW SQL
-            .column_as(Expr::cust("RANK() OVER (ORDER BY COUNT(music_scrobbles.timestamp) DESC)"), "rank")
+            .column_as(
+                Expr::cust("RANK() OVER (ORDER BY COUNT(music_scrobbles.timestamp) DESC)"),
+                "rank",
+            )
             .filter(ScrobbleColumn::Timestamp.between(from_ts, to_ts))
             .group_by(AlbumColumn::Id);
 
@@ -158,5 +158,3 @@ impl MalojaDB {
         Ok(charts)
     }
 }
-
-

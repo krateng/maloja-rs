@@ -1,20 +1,20 @@
-use colored::Colorize;
-use log::info;
 pub use crate::configuration::app_state::AppState;
 use crate::configuration::config::create_config_template;
 use crate::configuration::logging::{display_path, display_url};
 pub use crate::database::repository::auth::PasswordState;
+use colored::Colorize;
+use log::info;
 
 mod api;
 mod configuration;
 mod database;
 mod entity;
+pub mod images;
 pub mod server;
 #[cfg(test)]
 mod tests;
 mod timeranges;
 mod uri;
-pub mod images;
 
 pub async fn setup(headless: bool, state: &AppState) -> Result<(), Box<dyn std::error::Error>> {
     let env_file = if cfg!(test) { ".env.test" } else { ".env" };
@@ -22,9 +22,8 @@ pub async fn setup(headless: bool, state: &AppState) -> Result<(), Box<dyn std::
     // we allow an env file to set custom folders for tests,
     // but per default we will use a ram directory
 
-
-    if cfg!(test) {}
-    else {
+    if cfg!(test) {
+    } else {
         configuration::logging::setup_logger(state)?;
     }
 

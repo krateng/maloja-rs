@@ -1,20 +1,16 @@
-use crate::database::repository::resolve::{AlbumArtistFull, AlbumModelWithRelated, ScrobbleModelWithRelated, TrackArtistFull, TrackModelWithRelated};
+use crate::database::repository::resolve::{
+    AlbumArtistFull, AlbumModelWithRelated, ScrobbleModelWithRelated, TrackArtistFull,
+    TrackModelWithRelated,
+};
 use crate::entity::{
-    AlbumRead, ArtistModel, ArtistRead,
-    ArtistReadContext,
-    ScrobbleRead,
-    TrackRead
+    AlbumRead, ArtistModel, ArtistRead, ArtistReadContext, ScrobbleRead, TrackRead,
 };
 
 // this would be cooler to do via Into trait implementations, but we need already
 // associated info from the DB to do the full conversion
 
-
 pub fn artist_model_to_read(artist: ArtistModel) -> ArtistRead {
-    ArtistRead {
-        id: artist.id,
-        name: artist.name,
-    }
+    ArtistRead { id: artist.id, name: artist.name }
 }
 
 pub fn track_artist_model_to_read((track_artist, artist): TrackArtistFull) -> ArtistReadContext {
@@ -45,16 +41,14 @@ pub fn track_model_to_read((track, track_artists, album): TrackModelWithRelated)
         album: album.map(album_model_to_read),
         track_length: track.track_length,
     }
-
 }
 
 pub fn album_model_to_read((album, album_artists): AlbumModelWithRelated) -> AlbumRead {
     AlbumRead {
         id: album.id,
         album_title: album.album_title,
-        album_artists: album_artists.into_iter().map(album_artist_model_to_read ).collect(),
+        album_artists: album_artists.into_iter().map(album_artist_model_to_read).collect(),
     }
-
 }
 
 pub fn scrobble_model_to_read((scrobble, track): ScrobbleModelWithRelated) -> ScrobbleRead {
@@ -64,7 +58,6 @@ pub fn scrobble_model_to_read((scrobble, track): ScrobbleModelWithRelated) -> Sc
         track: track_model_to_read(track),
     }
 }
-
 
 fn timestamp_to_local(ts: i64) -> String {
     let tz = chrono_tz::Tz::Europe__Vienna; //TODO

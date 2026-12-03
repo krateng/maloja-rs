@@ -17,7 +17,11 @@ pub fn format_ts_short(timestamp: &i64, env: &dyn askama::Values) -> AskamaResul
 }
 
 #[askama::filter_fn]
-pub fn format_ts_short_allow_none(timestamp: &Option<i64>, env: &dyn askama::Values, default: &str) -> AskamaResult<String> {
+pub fn format_ts_short_allow_none(
+    timestamp: &Option<i64>,
+    env: &dyn askama::Values,
+    default: &str,
+) -> AskamaResult<String> {
     match timestamp {
         Some(timestamp) => Ok(format_short(*timestamp)),
         None => Ok(default.to_string()),
@@ -31,20 +35,15 @@ fn format_short(timestamp: i64) -> String {
     let diff = (now - time);
     if diff.num_seconds() < 60 && diff.num_seconds() >= 0 {
         "Last minute".to_string()
-    }
-    else if diff.num_minutes() < 60 && diff.num_seconds() >= 0 {
+    } else if diff.num_minutes() < 60 && diff.num_seconds() >= 0 {
         "Last hour".to_string()
-    }
-    else if now.date_naive() == time.date_naive() {
+    } else if now.date_naive() == time.date_naive() {
         "Today".to_string()
-    }
-    else if now.date_naive()-Duration::days(1) == time.date_naive() {
+    } else if now.date_naive() - Duration::days(1) == time.date_naive() {
         "Yesterday".to_string()
-    }
-    else if time.date_naive()-Duration::days(1) == now.date_naive() {
+    } else if time.date_naive() - Duration::days(1) == now.date_naive() {
         "Tomorrow".to_string()
-    }
-    else {
+    } else {
         let fmt = "%Y-%m-%d";
         let local_time = time.with_timezone(&tz);
         local_time.format(fmt).to_string()

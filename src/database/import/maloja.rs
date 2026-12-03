@@ -1,17 +1,17 @@
-use std::collections::{HashMap, HashSet};
+use crate::configuration::app_state::AppState;
 use crate::configuration::logging::display_path;
 use crate::database::errors::MalojaError;
+use crate::database::repository::auth::auth_check::Authorization;
+use crate::database::repository::get_or_create::AttributedScrobbleWrite;
+use crate::entity::ArtistWriteContext;
 use crate::entity::album::AlbumWrite;
 use crate::entity::scrobble::ScrobbleWrite;
 use crate::entity::track::TrackWrite;
 use log::info;
+use maloja_dto::export::{MalojaExport, MalojaScrobbleOrigin};
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::PathBuf;
-use crate::configuration::app_state::AppState;
-use crate::database::repository::get_or_create::AttributedScrobbleWrite;
-use crate::entity::ArtistWriteContext;
-use maloja_dto::export::{MalojaExport, MalojaScrobbleOrigin};
-use crate::database::repository::auth::auth_check::Authorization;
 // TODO
 // we might want to rework this to not have the import itself call anything within the DB but just return
 // write / origin data and the db inserts it, for de-spaghettification
@@ -23,11 +23,12 @@ pub async fn import_maloja(file: PathBuf, state: &AppState) -> Result<(), Maloja
 
     let auth = Authorization::tmp_for_import();
 
-    let clients: HashSet<MalojaScrobbleOrigin> = parsed.scrobbles.iter().filter_map(|s| s.origin.clone()).collect();
+    let clients: HashSet<MalojaScrobbleOrigin> =
+        parsed.scrobbles.iter().filter_map(|s| s.origin.clone()).collect();
     let mut client_map: HashMap<MalojaScrobbleOrigin, Option<u32>> = HashMap::new();
     for client in clients {
         let client_id = match &client {
-            MalojaScrobbleOrigin::AttributedClient{ identifier } => {
+            MalojaScrobbleOrigin::AttributedClient { identifier } => {
                 Some(state.db.import_client(identifier.clone()).await?)
             }
             _ => None,
@@ -89,7 +90,6 @@ pub async fn import_maloja(file: PathBuf, state: &AppState) -> Result<(), Maloja
                 },
                 client_id: scrobble.origin.and_then(|x| *client_map.get(&x).unwrap()),
             }
-
         })
         .collect();
 

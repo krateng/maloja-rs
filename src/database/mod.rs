@@ -1,22 +1,22 @@
 pub mod errors;
 pub mod import;
 pub mod repository;
-pub mod views;
 mod transform;
+pub mod views;
 
+use crate::configuration::app_state::{AppState, ApplicationFolders};
 use crate::database::errors::MalojaError;
 use crate::entity::{
-    album::Entity as Album, album_artist::Entity as AlbumArtist, artist::Entity as Artist,
-    scrobble::Entity as Scrobble, track::Entity as Track, track_artist::Entity as TrackArtist,
-    Client, Login, Artwork,
+    Artwork, Client, Login, album::Entity as Album, album_artist::Entity as AlbumArtist,
+    artist::Entity as Artist, scrobble::Entity as Scrobble, track::Entity as Track,
+    track_artist::Entity as TrackArtist,
 };
 use import::import;
 use sea_orm::{
-    ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, DbConn,
-    Schema, Statement,
+    ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, DbConn, Schema,
+    Statement,
 };
 use std::path::PathBuf;
-use crate::configuration::app_state::{AppState, ApplicationFolders};
 
 fn get_database_path(folders: &ApplicationFolders) -> PathBuf {
     folders.data.join("maloja.sqlite")

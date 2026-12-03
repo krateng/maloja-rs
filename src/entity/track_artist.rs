@@ -1,8 +1,6 @@
+use super::{Artist, Track};
 use sea_orm::entity::prelude::*;
 use sea_orm::{DeriveRelation, EnumIter};
-use super::{
-    Artist, Track,
-};
 
 #[derive(Eq, PartialEq, Hash, Debug, Clone, DeriveEntityModel)]
 #[sea_orm(table_name = "music_track_artists")]

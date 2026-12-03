@@ -1,28 +1,37 @@
-use crate::database::errors::MalojaError;
-use crate::database::{mark_db_write, normalize};
-use crate::entity::{AlbumActiveModel, Album, AlbumModel, AlbumWrite, AlbumColumn, ArtistActiveModel, Artist, ArtistModel, ArtistWrite, ArtistColumn, TrackActiveModel, Track, TrackModel, TrackWrite, TrackColumn, ScrobbleActiveModel, Scrobble, ScrobbleModel, ScrobbleWrite, ScrobbleColumn, AlbumArtistActiveModel, AlbumArtist, TrackArtistActiveModel, TrackArtist, ArtistWriteContext, ScrobbleRead, TrackArtistModel, AlbumArtistModel};
-use log::debug;
-use sea_orm::ActiveValue::Set;
-use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, NotSet, QueryFilter, TransactionSession, TransactionTrait};
-use std::collections::{HashMap, HashSet};
-use itertools::{Either, Itertools};
-use sea_orm::sea_query::Expr;
 use crate::configuration::rules::apply_track_rules;
-use crate::database::repository::auth::auth_check::{AttributedScrobblePermit, ScrobblePermit};
+use crate::database::errors::MalojaError;
 use crate::database::repository::MalojaDB;
-use crate::database::transform::writes_to_models::{album_write_to_model, artist_write_to_model, scrobble_write_to_model, track_write_to_model};
+use crate::database::repository::auth::auth_check::{AttributedScrobblePermit, ScrobblePermit};
+use crate::database::transform::writes_to_models::{
+    album_write_to_model, artist_write_to_model, scrobble_write_to_model, track_write_to_model,
+};
+use crate::database::{mark_db_write, normalize};
 use crate::entity::album::UniqueAlbum;
 use crate::entity::artist::UniqueArtist;
 use crate::entity::track::UniqueTrack;
+use crate::entity::{
+    Album, AlbumActiveModel, AlbumArtist, AlbumArtistActiveModel, AlbumArtistModel, AlbumColumn,
+    AlbumModel, AlbumWrite, Artist, ArtistActiveModel, ArtistColumn, ArtistModel, ArtistWrite,
+    ArtistWriteContext, Scrobble, ScrobbleActiveModel, ScrobbleColumn, ScrobbleModel, ScrobbleRead,
+    ScrobbleWrite, Track, TrackActiveModel, TrackArtist, TrackArtistActiveModel, TrackArtistModel,
+    TrackColumn, TrackModel, TrackWrite,
+};
+use itertools::{Either, Itertools};
+use log::debug;
+use sea_orm::ActiveValue::Set;
+use sea_orm::sea_query::Expr;
+use sea_orm::{
+    ColumnTrait, DatabaseConnection, EntityTrait, NotSet, QueryFilter, TransactionSession,
+    TransactionTrait,
+};
+use std::collections::{HashMap, HashSet};
 
 /// How many entities should be inserted into the Database in one go
 const BATCH_SIZE: usize = 2048;
 
-
 // alrighty this time we're doing it organized from the start unlike the python monstrosity
 // this is totally gonna work this time lmao
 // link the relevant xkcd here
-
 
 // These functions take the write with the already resolved IDs of the other entity needed to uniquely identify smth
 // and return a full HashMap with IDs for the entities that already exist and None for the ones that don't
@@ -153,7 +162,7 @@ impl MalojaDB {
         Ok(result)
     }
 
-        // These functions take the writes and resolve them all to IDs, either by matching or creating new
+    // These functions take the writes and resolve them all to IDs, either by matching or creating new
 
     #[allow(clippy::collapsible_else_if)]
     #[rustfmt::skip]
@@ -459,19 +468,38 @@ impl MalojaDB {
         Ok(result)
     }
 
-    pub async fn submit_scrobbles(&self, input: Vec<ScrobbleWrite>, fail_on_existing: bool, apply_rules: bool, permit: &ScrobblePermit) -> Result<HashMap<AttributedScrobbleWrite, i64>, MalojaError> {
+    pub async fn submit_scrobbles(
+        &self,
+        input: Vec<ScrobbleWrite>,
+        fail_on_existing: bool,
+        apply_rules: bool,
+        permit: &ScrobblePermit,
+    ) -> Result<HashMap<AttributedScrobbleWrite, i64>, MalojaError> {
         let client = permit.get_client();
         let client_id = client.map(|c| c.id);
-        let attributed = input.into_iter().map(|w| AttributedScrobbleWrite { write: w, client_id: client_id }).collect();
+        let attributed = input
+            .into_iter()
+            .map(|w| AttributedScrobbleWrite { write: w, client_id: client_id })
+            .collect();
         self.create_scrobbles(attributed, fail_on_existing, apply_rules, permit).await
     }
 
-    pub async fn submit_attributed_scrobbles(&self, input: Vec<AttributedScrobbleWrite>, fail_on_existing: bool, apply_rules: bool, permit: &AttributedScrobblePermit) -> Result<HashMap<AttributedScrobbleWrite, i64>, MalojaError> {
+    pub async fn submit_attributed_scrobbles(
+        &self,
+        input: Vec<AttributedScrobbleWrite>,
+        fail_on_existing: bool,
+        apply_rules: bool,
+        permit: &AttributedScrobblePermit,
+    ) -> Result<HashMap<AttributedScrobbleWrite, i64>, MalojaError> {
         self.create_scrobbles(input, fail_on_existing, apply_rules, &permit.into()).await
     }
 
-    pub async fn get_scrobbles_reads_from_creation_map(&self, input: HashMap<AttributedScrobbleWrite, i64>) -> Result<Vec<ScrobbleRead>, MalojaError> {
-        let reads_map: HashMap<i64, ScrobbleRead> = self.resolve_scrobble_ids(input.values().cloned().collect()).await?;
+    pub async fn get_scrobbles_reads_from_creation_map(
+        &self,
+        input: HashMap<AttributedScrobbleWrite, i64>,
+    ) -> Result<Vec<ScrobbleRead>, MalojaError> {
+        let reads_map: HashMap<i64, ScrobbleRead> =
+            self.resolve_scrobble_ids(input.values().cloned().collect()).await?;
         let mut reads = vec![];
         for input_write in input.keys() {
             let ts = input.get(&input_write).expect("Map should have all inputs");
@@ -489,5 +517,3 @@ pub struct AttributedScrobbleWrite {
     pub write: ScrobbleWrite,
     pub client_id: Option<u32>,
 }
-
-

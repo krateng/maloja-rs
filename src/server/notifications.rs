@@ -4,7 +4,6 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde::{Deserialize, Serialize};
 
-
 #[derive(Serialize, Deserialize)]
 pub enum Notification {
     ApiKeyGenerated { token: String },
@@ -26,26 +25,29 @@ pub enum ToastType {
 impl Notification {
     pub fn into_toast(self) -> Toast {
         let level = match self {
-            Self::ApiKeyGenerated { token: _ } |
-            Self::ApiKeyReissued { token: _ } |
-            Self::PasswordChanged => ToastType::Success,
+            Self::ApiKeyGenerated { token: _ }
+            | Self::ApiKeyReissued { token: _ }
+            | Self::PasswordChanged => ToastType::Success,
 
-            Self::WrongPassword |
-            Self::PasswordInvalid |
-            Self::PasswordsDoNotMatch => ToastType::Error,
+            Self::WrongPassword | Self::PasswordInvalid | Self::PasswordsDoNotMatch => {
+                ToastType::Error
+            }
         };
         let title = match self {
-            Self::ApiKeyGenerated { token: _ } |
-            Self::ApiKeyReissued { token: _ } => "Key generated".to_string(),
+            Self::ApiKeyGenerated { token: _ } | Self::ApiKeyReissued { token: _ } => {
+                "Key generated".to_string()
+            }
             Self::PasswordChanged => "Password changed".to_string(),
-            Self::PasswordInvalid |
-            Self::PasswordsDoNotMatch => "Password not changed".to_string(),
+            Self::PasswordInvalid | Self::PasswordsDoNotMatch => "Password not changed".to_string(),
             Self::WrongPassword => "Wrong password".to_string(),
         };
         let text = match self {
-            Self::ApiKeyGenerated { token: _ } |
-            Self::ApiKeyReissued { token: _ } => Some("Copy your key now, it will not be shown again:".to_string()),
-            Self::PasswordInvalid => Some("Password needs to be at least 12 characters".to_string()),
+            Self::ApiKeyGenerated { token: _ } | Self::ApiKeyReissued { token: _ } => {
+                Some("Copy your key now, it will not be shown again:".to_string())
+            }
+            Self::PasswordInvalid => {
+                Some("Password needs to be at least 12 characters".to_string())
+            }
             Self::PasswordsDoNotMatch => Some("Passwords do not match".to_string()),
 
             _ => None,
@@ -55,12 +57,7 @@ impl Notification {
             _ => None,
         };
 
-        Toast {
-            level,
-            title,
-            text,
-            copy_text,
-        }
+        Toast { level, title, text, copy_text }
     }
 
     pub fn to_cookie(&self) -> String {
@@ -72,8 +69,6 @@ impl Notification {
         serde_json::from_slice(&bytes).ok()
     }
 }
-
-
 
 pub struct Toast {
     pub title: String,

@@ -1,15 +1,14 @@
 //! Minimal module to perform session checks and issue permits for the rest of the code.
 //! Permits cannot be constructed from anywhere else. All protected actions should require them (but
 //! need not consume them)
-use chrono::{Duration, TimeZone, Utc};
-use sea_orm::{Condition, EntityTrait, Iden, Set};
-use sea_orm::{ColumnTrait, IntoActiveModel};
-use sea_orm::QueryFilter;
 use crate::database::errors::MalojaError;
-use crate::database::repository::auth::types::MalojaToken;
 use crate::database::repository::MalojaDB;
+use crate::database::repository::auth::types::MalojaToken;
 use crate::entity::{Client, ClientColumn, ClientModel, ClientType};
-
+use chrono::{Duration, TimeZone, Utc};
+use sea_orm::QueryFilter;
+use sea_orm::{ColumnTrait, IntoActiveModel};
+use sea_orm::{Condition, EntityTrait, Iden, Set};
 
 const WEB_SESSION_EXPIRY: Duration = Duration::days(30);
 const EXPIRY_REFRESH_THRESHOLD: Duration = Duration::days(2);
@@ -36,7 +35,6 @@ pub struct ImageUploadPermit {
     _private: (),
 }
 
-
 impl ScrobblePermit {
     pub fn get_client(&self) -> Option<ClientModel> {
         self.client.clone()
@@ -45,10 +43,7 @@ impl ScrobblePermit {
 
 impl From<&AttributedScrobblePermit> for ScrobblePermit {
     fn from(value: &AttributedScrobblePermit) -> Self {
-        Self {
-            _private: (),
-            client: None,
-        }
+        Self { _private: (), client: None }
     }
 }
 
@@ -57,10 +52,18 @@ impl TryFrom<&Authorization> for ScrobblePermit {
 
     fn try_from(value: &Authorization) -> Result<Self, Self::Error> {
         match &value.source {
-            AuthorizationSource::BrowserSession(client) => Ok(Self { _private: (), client: Some(client.clone()) }),
-            AuthorizationSource::APIKey(client) => Ok(Self { _private: (), client: Some(client.clone()) }),
+            AuthorizationSource::BrowserSession(client) => {
+                Ok(Self { _private: (), client: Some(client.clone()) })
+            }
+            AuthorizationSource::APIKey(client) => {
+                Ok(Self { _private: (), client: Some(client.clone()) })
+            }
             AuthorizationSource::InternalImport => Ok(Self { _private: (), client: None }),
-            AuthorizationSource::InternalNewLogin => Err(MalojaError::PermissionError { message: "Internal: Login is a special Auth Source only used to create the new session.".to_string() }),
+            AuthorizationSource::InternalNewLogin => Err(MalojaError::PermissionError {
+                message:
+                    "Internal: Login is a special Auth Source only used to create the new session."
+                        .to_string(),
+            }),
             AuthorizationSource::Test => Ok(Self { _private: (), client: None }),
         }
     }
@@ -83,7 +86,9 @@ impl TryFrom<&Authorization> for AdminActionPermit {
     fn try_from(value: &Authorization) -> Result<Self, Self::Error> {
         match value.source {
             AuthorizationSource::BrowserSession(_) => Ok(Self { _private: () }),
-            AuthorizationSource::APIKey(_) => Err(MalojaError::PermissionError { message: "API Keys cannot perform admin actions".to_string() }),
+            AuthorizationSource::APIKey(_) => Err(MalojaError::PermissionError {
+                message: "API Keys cannot perform admin actions".to_string(),
+            }),
             AuthorizationSource::InternalImport => Ok(Self { _private: () }),
             AuthorizationSource::InternalNewLogin => Ok(Self { _private: () }),
             AuthorizationSource::Test => Ok(Self { _private: () }),
@@ -97,10 +102,14 @@ impl TryFrom<&Authorization> for ImageUploadPermit {
     fn try_from(value: &Authorization) -> Result<Self, Self::Error> {
         match value.source {
             AuthorizationSource::BrowserSession(_) => Ok(Self { _private: () }),
-            AuthorizationSource::APIKey(_) => Err(MalojaError::PermissionError { message: "API Keys cannot upload images".to_string() }),
-            AuthorizationSource::InternalImport |
-            AuthorizationSource::InternalNewLogin |
-            AuthorizationSource::Test => Err(MalojaError::PermissionError { message: "Image upload is only possible from browser session".to_string() }),
+            AuthorizationSource::APIKey(_) => Err(MalojaError::PermissionError {
+                message: "API Keys cannot upload images".to_string(),
+            }),
+            AuthorizationSource::InternalImport
+            | AuthorizationSource::InternalNewLogin
+            | AuthorizationSource::Test => Err(MalojaError::PermissionError {
+                message: "Image upload is only possible from browser session".to_string(),
+            }),
         }
     }
 }
@@ -123,9 +132,16 @@ enum AuthorizationSource {
 impl Authorization {
     fn try_from_client(client: ClientModel) -> Result<Self, MalojaError> {
         match client.client_type {
-            ClientType::Session => Ok(Authorization { _private: (), source: AuthorizationSource::BrowserSession(client) }),
-            ClientType::ApiKey => Ok(Authorization { _private: (), source: AuthorizationSource::APIKey(client) } ),
-            ClientType::Imported => Err(MalojaError::PermissionError { message: "Imported keys cannot be used before being assigned a role.".to_string() }),
+            ClientType::Session => Ok(Authorization {
+                _private: (),
+                source: AuthorizationSource::BrowserSession(client),
+            }),
+            ClientType::ApiKey => {
+                Ok(Authorization { _private: (), source: AuthorizationSource::APIKey(client) })
+            }
+            ClientType::Imported => Err(MalojaError::PermissionError {
+                message: "Imported keys cannot be used before being assigned a role.".to_string(),
+            }),
         }
     }
 
@@ -144,9 +160,6 @@ impl Authorization {
         Self { _private: (), source: AuthorizationSource::Test }
     }
 }
-
-
-
 
 // old system
 // #[derive(Clone)]
@@ -193,44 +206,58 @@ impl Authorization {
 // }
 
 impl MalojaDB {
-    pub async fn authenticate_session(&self, session_token: MalojaToken) -> Result<Authorization, MalojaError> {
+    pub async fn authenticate_session(
+        &self,
+        session_token: MalojaToken,
+    ) -> Result<Authorization, MalojaError> {
         let client = self.authenticate_client(session_token, ClientType::Session).await?;
         Authorization::try_from_client(client)
     }
 
-    pub async fn authenticate_apikey(&self, api_key: MalojaToken) -> Result<Authorization, MalojaError> {
+    pub async fn authenticate_apikey(
+        &self,
+        api_key: MalojaToken,
+    ) -> Result<Authorization, MalojaError> {
         let client = self.authenticate_client(api_key, ClientType::ApiKey).await?;
         Authorization::try_from_client(client)
     }
 
     /// Returns the Client corresponding to this Token, if there is one, and also updates its metadata if needed in regard
     /// to last use and expiry
-    async fn authenticate_client(&self, token: MalojaToken, client_type: ClientType) -> Result<ClientModel, MalojaError> {
+    async fn authenticate_client(
+        &self,
+        token: MalojaToken,
+        client_type: ClientType,
+    ) -> Result<ClientModel, MalojaError> {
         let hash = token.hash();
 
         let c = Client::find()
             .filter(ClientColumn::ClientType.eq(client_type))
-            .filter(Condition::any()
-                .add(ClientColumn::ValidUntil.gt(Utc::now().timestamp()))
-                .add(ClientColumn::ValidUntil.is_null())
+            .filter(
+                Condition::any()
+                    .add(ClientColumn::ValidUntil.gt(Utc::now().timestamp()))
+                    .add(ClientColumn::ValidUntil.is_null()),
             )
             .filter(ClientColumn::Active.eq(true))
             .filter(ClientColumn::TokenHash.eq(hash))
-            .one(&self.connection).await?;
+            .one(&self.connection)
+            .await?;
 
         if let Some(client) = c {
             let now = Utc::now();
             let last_used_needs_update = {
-                let last_used_diff = now - Utc.timestamp_opt(client.last_used_at.unwrap_or(0), 0).unwrap();
+                let last_used_diff =
+                    now - Utc.timestamp_opt(client.last_used_at.unwrap_or(0), 0).unwrap();
                 last_used_diff > LAST_USED_REFRESH_THRESHOLD
             };
             let expiry_needs_update = {
                 if client_type == ClientType::Session {
-                    let expiry_diff = Utc.timestamp_opt(client.valid_until.unwrap_or(0), 0).unwrap() - now;
+                    let expiry_diff =
+                        Utc.timestamp_opt(client.valid_until.unwrap_or(0), 0).unwrap() - now;
                     expiry_diff < (WEB_SESSION_EXPIRY - EXPIRY_REFRESH_THRESHOLD)
+                } else {
+                    false
                 }
-                else { false }
-
             };
             if last_used_needs_update || expiry_needs_update {
                 let mut client_active = client.into_active_model();
@@ -240,13 +267,10 @@ impl MalojaDB {
                 }
                 let updated = Client::update(client_active).exec(&self.connection).await?;
                 Ok(updated)
-            }
-            else {
+            } else {
                 Ok(client)
             }
-
-        }
-        else {
+        } else {
             Err(MalojaError::AuthError { message: "Invalid authentication".to_string() })
         }
     }

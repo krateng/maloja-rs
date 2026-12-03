@@ -1,11 +1,10 @@
+use crate::database::errors::MalojaError;
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use sea_orm::{ColIdx, DeriveActiveEnum, DeriveValueType, EnumIter};
 use serde::Deserialize;
-use crate::database::errors::MalojaError;
 
 pub mod client;
 pub mod login;
-
 
 #[derive(EnumIter, DeriveActiveEnum, Hash, PartialEq, Eq, Debug, Clone, Copy, Deserialize)]
 #[sea_orm(rs_type = "String", db_type = "Text", rename_all = "snake_case")]
@@ -34,13 +33,11 @@ impl StoredPasswordHash {
     pub fn from_pw(password: &str) -> Result<StoredPasswordHash, MalojaError> {
         if password.len() < 12 {
             Err(MalojaError::PasswordError)
-        }
-        else {
+        } else {
             let argon2 = Argon2::default();
             let hash = argon2.hash_password(password.as_bytes()).expect("Argon2 hash failed");
             Ok(Self(hash.to_string()))
         }
-        
     }
 
     pub fn check_pw(&self, password: &str) -> bool {

@@ -1,25 +1,25 @@
+pub mod filters;
+mod images;
+mod notifications;
 mod pages;
 mod pages_admin;
-pub mod filters;
 mod pages_admin_post;
 mod web_auth;
-mod notifications;
-mod images;
 
 use crate::api::mount_apis;
-use axum::routing::{get, post};
-use axum::{middleware, Router};
-use axum::http::{header, Uri, StatusCode, HeaderValue};
-use axum::response::{IntoResponse, Response};
-use axum_csp::{CspValue, CspHeaderBuilder, CspDirectiveType};
-use tower_http::set_header::SetResponseHeaderLayer;
-use rust_embed::RustEmbed;
-use pages::*;
-use pages_admin::*;
-use pages_admin_post::*;
 use crate::configuration::app_state::AppState;
 use crate::entity::{Album, Artist, Track};
 use crate::server::web_auth::{check_web_auth, require_web_auth};
+use axum::http::{HeaderValue, StatusCode, Uri, header};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Router, middleware};
+use axum_csp::{CspDirectiveType, CspHeaderBuilder, CspValue};
+use pages::*;
+use pages_admin::*;
+use pages_admin_post::*;
+use rust_embed::RustEmbed;
+use tower_http::set_header::SetResponseHeaderLayer;
 
 pub async fn run_server(state: &AppState) -> Result<(), std::io::Error> {
     // we pass state here only for the weird middleware, not yet to finish the app
@@ -70,12 +70,11 @@ pub async fn create_app(state: &AppState) -> Router<AppState> {
         .merge(images_get)
         .route_layer(middleware::from_fn_with_state(state.clone(), check_web_auth));
 
-    app = app
-        .merge(web);
+    app = app.merge(web);
 
     // APIS
     app = mount_apis(app);
-    
+
     // STATIC FILES AND SPECIAL
     app = app.fallback(static_handler);
 
@@ -93,10 +92,7 @@ pub async fn create_app(state: &AppState) -> Router<AppState> {
         .finish();
 
     app = app
-        .layer(SetResponseHeaderLayer::if_not_present(
-            header::CONTENT_SECURITY_POLICY,
-            csp_rules,
-        ))
+        .layer(SetResponseHeaderLayer::if_not_present(header::CONTENT_SECURITY_POLICY, csp_rules))
         .layer(SetResponseHeaderLayer::if_not_present(
             header::X_CONTENT_TYPE_OPTIONS,
             HeaderValue::from_static("nosniff"),
@@ -125,7 +121,7 @@ async fn static_handler(uri: Uri) -> Response {
             // for specific hardcoded paths that need to be explicitly spelled out
             let embedded = match path {
                 "api_explorer" => SpecialFiles::get("api_explorer.html"),
-                _ => None
+                _ => None,
             };
             if let Some(f) = embedded {
                 let mime = f.metadata.mimetype().to_owned();
@@ -133,7 +129,6 @@ async fn static_handler(uri: Uri) -> Response {
             } else {
                 StatusCode::NOT_FOUND.into_response()
             }
-        },
+        }
     }
 }
-

@@ -2,14 +2,14 @@ use crate::database::errors::MalojaError;
 use crate::entity::album::AlbumRead;
 use crate::entity::artist::ArtistRead;
 use crate::entity::track::TrackRead;
-use crate::timeranges::{RangeType, ValidTimeRange, ALL_TIME};
+use crate::timeranges::{ALL_TIME, RangeType, ValidTimeRange};
+use maloja_dto::api::v2::get::{Paginated, PaginationInfo};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::cmp::min;
 use std::collections::HashMap;
 use std::convert::identity;
 use utoipa::IntoParams;
-use maloja_dto::api::v2::get::{Paginated, PaginationInfo};
 
 // Every category of query / path arguments should have struct that converts both to and from the backend object that we use to represent its meaning
 // each struct also implements a function to convert to the raw query string so we can chain those in templates
@@ -35,7 +35,7 @@ impl QueryPagination {
         let page = self.page.unwrap_or(1);
         let per_page = self.per_page.unwrap_or(50);
         let start_index = ((page - 1) * per_page) as usize;
-        let end_index = start_index + per_page as usize ;
+        let end_index = start_index + per_page as usize;
         let end_index = min(end_index, results.len());
         // avoid errors if we request non existent pages - just show empty
         let start_index = min(start_index, end_index);
@@ -82,11 +82,7 @@ impl QueryTimerange {
 impl ValidTimeRange {
     pub fn to_query(&self) -> QueryTimerange {
         let strings = self.to_strings();
-        QueryTimerange {
-            during: strings.0,
-            from: strings.1,
-            to: strings.2,
-        }
+        QueryTimerange { during: strings.0, from: strings.1, to: strings.2 }
     }
 }
 
@@ -110,11 +106,9 @@ impl QueryTimesteps {
     pub fn to_rangetype(&self) -> Result<RangeType, MalojaError> {
         let map: HashMap<&str, RangeType> = RANGE_IDENTIFIERS.iter().cloned().collect();
         let keys: Vec<&str> = map.keys().cloned().collect();
-        map.get(self.step.as_str())
-            .cloned()
-            .ok_or(
-                MalojaError::ParseError { message: format!("Valid range types are: {}", keys.join(", ")) }
-            )
+        map.get(self.step.as_str()).cloned().ok_or(MalojaError::ParseError {
+            message: format!("Valid range types are: {}", keys.join(", ")),
+        })
     }
 }
 impl RangeType {

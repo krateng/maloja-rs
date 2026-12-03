@@ -1,6 +1,6 @@
-use std::path::PathBuf;
 use image::ImageError;
 use serde::Serialize;
+use std::path::PathBuf;
 use strum::{Display, EnumString};
 use utoipa::ToSchema;
 
@@ -40,9 +40,7 @@ pub enum MalojaError {
     PasswordError,
 }
 
-impl std::error::Error for MalojaError {
-
-}
+impl std::error::Error for MalojaError {}
 
 impl From<sea_orm::DbErr> for MalojaError {
     fn from(e: sea_orm::DbErr) -> Self {
@@ -63,9 +61,13 @@ impl From<serde_json::Error> for MalojaError {
 }
 
 impl From<axum::extract::multipart::MultipartError> for MalojaError {
-    fn from(e: axum::extract::multipart::MultipartError) -> Self { MalojaError::ParseError { message: e.to_string() } }
+    fn from(e: axum::extract::multipart::MultipartError) -> Self {
+        MalojaError::ParseError { message: e.to_string() }
+    }
 }
 
 impl From<image::ImageError> for MalojaError {
-    fn from(e: ImageError) -> Self { MalojaError::ImageError { message: e.to_string() } }
+    fn from(e: ImageError) -> Self {
+        MalojaError::ImageError { message: e.to_string() }
+    }
 }

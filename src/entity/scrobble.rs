@@ -1,7 +1,4 @@
-use super::{
-  TrackRead, TrackWrite,
-  Track, Client
-};
+use super::{Client, Track, TrackRead, TrackWrite};
 use sea_orm::entity::prelude::*;
 use sea_orm::prelude::Json;
 use serde::{Deserialize, Serialize};

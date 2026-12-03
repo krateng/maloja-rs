@@ -1,70 +1,63 @@
+// music
 pub mod album;
 pub mod album_artist;
 pub mod artist;
 pub mod scrobble;
 pub mod track;
 pub mod track_artist;
+// other
 mod auth;
 mod media;
 
 pub use album::{
-    Model as AlbumModel, Entity as Album, AlbumWrite, AlbumRead,
-    Column as AlbumColumn, ActiveModel as AlbumActiveModel,
-};
-pub use artist::{
-    Model as ArtistModel, Entity as Artist,
-    ArtistWrite, ArtistRead, ArtistWriteContext, ArtistReadContext,
-    Column as ArtistColumn, ActiveModel as ArtistActiveModel,
-};
-pub use track::{
-    Model as TrackModel, Entity as Track, TrackWrite, TrackRead,
-    Column as TrackColumn, ActiveModel as TrackActiveModel,
-};
-pub use scrobble::{
-    Model as ScrobbleModel, Entity as Scrobble, ScrobbleWrite, ScrobbleRead,
-    Column as ScrobbleColumn, ActiveModel as ScrobbleActiveModel,
-};
-pub use track_artist::{
-    Model as TrackArtistModel, Entity as TrackArtist,
-    ActiveModel as TrackArtistActiveModel,
+    ActiveModel as AlbumActiveModel, AlbumRead, AlbumWrite, Column as AlbumColumn, Entity as Album,
+    Model as AlbumModel,
 };
 pub use album_artist::{
-    Model as AlbumArtistModel, Entity as AlbumArtist,
-    ActiveModel as AlbumArtistActiveModel,
+    ActiveModel as AlbumArtistActiveModel, Entity as AlbumArtist, Model as AlbumArtistModel,
+};
+pub use artist::{
+    ActiveModel as ArtistActiveModel, ArtistRead, ArtistReadContext, ArtistWrite,
+    ArtistWriteContext, Column as ArtistColumn, Entity as Artist, Model as ArtistModel,
+};
+pub use scrobble::{
+    ActiveModel as ScrobbleActiveModel, Column as ScrobbleColumn, Entity as Scrobble,
+    Model as ScrobbleModel, ScrobbleRead, ScrobbleWrite,
+};
+pub use track::{
+    ActiveModel as TrackActiveModel, Column as TrackColumn, Entity as Track, Model as TrackModel,
+    TrackRead, TrackWrite,
+};
+pub use track_artist::{
+    ActiveModel as TrackArtistActiveModel, Entity as TrackArtist, Model as TrackArtistModel,
 };
 
 pub use auth::{
+    ClientType, Singleton, StoredPasswordHash,
     client::{
-        Model as ClientModel, Entity as Client,
-        ActiveModel as ClientActiveModel,
-        Column as ClientColumn,
+        ActiveModel as ClientActiveModel, Column as ClientColumn, Entity as Client,
+        Model as ClientModel,
     },
     login::{
-        Model as LoginModel, Entity as Login,
-        ActiveModel as LoginActiveModel,
-        Column as LoginColumn,
+        ActiveModel as LoginActiveModel, Column as LoginColumn, Entity as Login,
+        Model as LoginModel,
     },
-    ClientType,
-    StoredPasswordHash,
-    Singleton
 };
 
 pub use media::{
+    FileIdentifier,
     artwork::{
-        Model as ArtworkModel, Entity as Artwork,
-        ActiveModel as ArtworkActiveModel,
-        Column as ArtworkColumn,
+        ActiveModel as ArtworkActiveModel, Column as ArtworkColumn, Entity as Artwork,
+        Model as ArtworkModel,
     },
-    FileIdentifier
 };
 
 use album::Relation as AlbumRelation;
+use album_artist::Relation as AlbumArtistRelation;
 use artist::Relation as ArtistRelation;
 use scrobble::Relation as ScrobbleRelation;
 use track::Relation as TrackRelation;
 use track_artist::Relation as TrackArtistRelation;
-use album_artist::Relation as AlbumArtistRelation;
-
 
 pub trait EntityWithArtwork {
     const ARTWORK_COLUMN: ArtworkColumn;

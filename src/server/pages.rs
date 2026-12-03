@@ -1,10 +1,15 @@
-use std::default::Default;
+use super::filters;
+use crate::configuration::app_state::AppState;
+use crate::configuration::config::MalojaConfig;
+use crate::database::repository::auth::auth_check::Authorization;
 use crate::database::views::{ChartsEntry, PerformanceEntry, PulseEntry};
 use crate::entity::album::AlbumRead;
 use crate::entity::artist::ArtistRead;
 use crate::entity::scrobble::ScrobbleRead;
 use crate::entity::track::TrackRead;
-use crate::timeranges::{RangeType, ValidTimeRange, ALL_TIME};
+use crate::server::notifications::Toast;
+use crate::server::web_auth::Viewer;
+use crate::timeranges::{ALL_TIME, RangeType, ValidTimeRange};
 use crate::uri::{
     EntityLimit, MalojaQuery, PathEntity, QueryLimitAlbum, QueryLimitArtist, QueryLimitTrack,
     QueryTimerange, QueryTimesteps,
@@ -13,14 +18,7 @@ use askama::Template;
 use axum::Extension;
 use axum::extract::{Path, Query, State};
 use axum::response::{Html, IntoResponse, Response};
-use crate::configuration::app_state::AppState;
-use crate::configuration::config::MalojaConfig;
-use crate::database::repository::auth::auth_check::Authorization;
-use crate::server::notifications::Toast;
-use crate::server::web_auth::Viewer;
-use super::filters;
-
-
+use std::default::Default;
 
 const RANGE_TYPES: [RangeType; 4] =
     [RangeType::Year, RangeType::Month, RangeType::Week, RangeType::Day];
@@ -46,7 +44,6 @@ fn get_preset_ranges() -> Vec<ValidTimeRange> {
     result
 }
 
-
 #[derive(Default)]
 pub struct SharedPage {
     pub notifications: Vec<Toast>,
@@ -69,13 +66,11 @@ struct ArtistPage {
 pub async fn info_artist(
     State(state): State<AppState>,
     Extension(viewer): Extension<Viewer>,
-    Path(params_path): Path<PathEntity>
+    Path(params_path): Path<PathEntity>,
 ) -> Response {
     let result = state.db.artist_info(params_path.id).await.unwrap();
-    let tracks =
-        state.db.charts_tracks(&ALL_TIME, Some(result.id), None).await.unwrap();
-    let scrobbles =
-        state.db.scrobbles(&ALL_TIME, Some(result.id), None, None, true).await.unwrap();
+    let tracks = state.db.charts_tracks(&ALL_TIME, Some(result.id), None).await.unwrap();
+    let scrobbles = state.db.scrobbles(&ALL_TIME, Some(result.id), None, None, true).await.unwrap();
 
     let range_types_and_ranges = get_last_ranges(12);
     // async closures unstable
@@ -96,9 +91,7 @@ pub async fn info_artist(
     for (range_type, ranges) in &range_types_and_ranges {
         performances.push((
             range_type.clone(),
-            state.db.performance(ranges.clone(), Some(result.id), None, None)
-                .await
-                .unwrap(),
+            state.db.performance(ranges.clone(), Some(result.id), None, None).await.unwrap(),
         ));
     }
 
@@ -112,7 +105,7 @@ pub async fn info_artist(
         performances: performances,
         shared_page: SharedPage {
             notifications: vec![],
-            logged_in: matches!(viewer, Viewer::LoggedIn(_))
+            logged_in: matches!(viewer, Viewer::LoggedIn(_)),
         },
     };
     Html(p.render().unwrap()).into_response()
@@ -132,11 +125,10 @@ struct TrackPage {
 pub async fn info_track(
     State(state): State<AppState>,
     Extension(viewer): Extension<Viewer>,
-    Path(params_path): Path<PathEntity>
+    Path(params_path): Path<PathEntity>,
 ) -> Response {
     let result = state.db.track_info(params_path.id).await.unwrap();
-    let scrobbles =
-        state.db.scrobbles(&ALL_TIME, None, None, Some(result.id), true).await.unwrap();
+    let scrobbles = state.db.scrobbles(&ALL_TIME, None, None, Some(result.id), true).await.unwrap();
 
     let range_types_and_ranges = get_last_ranges(12);
     let mut pulses = vec![];
@@ -150,9 +142,7 @@ pub async fn info_track(
     for (range_type, ranges) in &range_types_and_ranges {
         performances.push((
             range_type.clone(),
-            state.db.performance(ranges.clone(), None, None, Some(result.id))
-                .await
-                .unwrap(),
+            state.db.performance(ranges.clone(), None, None, Some(result.id)).await.unwrap(),
         ));
     }
 
@@ -165,7 +155,7 @@ pub async fn info_track(
         performances: performances,
         shared_page: SharedPage {
             notifications: vec![],
-            logged_in: matches!(viewer, Viewer::LoggedIn(_))
+            logged_in: matches!(viewer, Viewer::LoggedIn(_)),
         },
     };
     Html(p.render().unwrap()).into_response()
@@ -186,13 +176,11 @@ struct AlbumPage {
 pub async fn info_album(
     State(state): State<AppState>,
     Extension(viewer): Extension<Viewer>,
-    Path(params_path): Path<PathEntity>
+    Path(params_path): Path<PathEntity>,
 ) -> Response {
     let result = state.db.album_info(params_path.id).await.unwrap();
-    let tracks =
-        state.db.charts_tracks(&ALL_TIME, None, Some(result.id)).await.unwrap();
-    let scrobbles =
-        state.db.scrobbles(&ALL_TIME, None, Some(result.id), None, true).await.unwrap();
+    let tracks = state.db.charts_tracks(&ALL_TIME, None, Some(result.id)).await.unwrap();
+    let scrobbles = state.db.scrobbles(&ALL_TIME, None, Some(result.id), None, true).await.unwrap();
 
     let range_types_and_ranges = get_last_ranges(12);
     let mut pulses = vec![];
@@ -206,9 +194,7 @@ pub async fn info_album(
     for (range_type, ranges) in &range_types_and_ranges {
         performances.push((
             range_type.clone(),
-            state.db.performance(ranges.clone(), None, Some(result.id), None)
-                .await
-                .unwrap(),
+            state.db.performance(ranges.clone(), None, Some(result.id), None).await.unwrap(),
         ));
     }
 
@@ -222,7 +208,7 @@ pub async fn info_album(
         performances: performances,
         shared_page: SharedPage {
             notifications: vec![],
-            logged_in: matches!(viewer, Viewer::LoggedIn(_))
+            logged_in: matches!(viewer, Viewer::LoggedIn(_)),
         },
     };
     Html(p.render().unwrap()).into_response()
@@ -251,14 +237,16 @@ pub async fn pulse(
     let timerange = params_timerange.to_timerange().unwrap();
     let timestep = params_timesteps.to_rangetype().unwrap();
     let subranges = timerange.get_subranges(timestep.clone());
-    let pulse = state.db.pulse(
-        subranges,
-        params_artist.to_artist_id(),
-        params_album.to_album_id(),
-        params_track.to_track_id(),
-    )
-    .await
-    .unwrap();
+    let pulse = state
+        .db
+        .pulse(
+            subranges,
+            params_artist.to_artist_id(),
+            params_album.to_album_id(),
+            params_track.to_track_id(),
+        )
+        .await
+        .unwrap();
     // TODO we probably want to restrict this and only allow one entity limit
 
     let (mut artist, mut track, mut album) = (None, None, None);
@@ -308,14 +296,16 @@ pub async fn performance(
     let timerange = params_timerange.to_timerange().unwrap();
     let timestep = params_timesteps.to_rangetype().unwrap();
     let subranges = timerange.get_subranges(timestep.clone());
-    let performance = state.db.performance(
-        subranges,
-        params_artist.to_artist_id(),
-        params_album.to_album_id(),
-        params_track.to_track_id(),
-    )
-    .await
-    .unwrap();
+    let performance = state
+        .db
+        .performance(
+            subranges,
+            params_artist.to_artist_id(),
+            params_album.to_album_id(),
+            params_track.to_track_id(),
+        )
+        .await
+        .unwrap();
     // TODO we probably want to restrict this and only allow one entity limit
 
     let (mut artist, mut track, mut album) = (None, None, None);
@@ -360,15 +350,17 @@ pub async fn scrobbles(
     Query(params_timerange): Query<QueryTimerange>,
 ) -> Response {
     let timerange = params_timerange.to_timerange().unwrap();
-    let scrobbles = state.db.scrobbles(
-        &timerange,
-        params_artist.to_artist_id(),
-        params_album.to_album_id(),
-        params_track.to_track_id(),
-        true,
-    )
-    .await
-    .unwrap();
+    let scrobbles = state
+        .db
+        .scrobbles(
+            &timerange,
+            params_artist.to_artist_id(),
+            params_album.to_album_id(),
+            params_track.to_track_id(),
+            true,
+        )
+        .await
+        .unwrap();
 
     let (mut artist, mut track, mut album) = (None, None, None);
     if let Some(artist_id) = params_artist.to_artist_id() {
@@ -399,9 +391,7 @@ struct AboutPage {
     version: String,
     shared_page: SharedPage,
 }
-pub async fn about(
-    State(state): State<AppState>,
-) -> Response {
+pub async fn about(State(state): State<AppState>) -> Response {
     let p = AboutPage {
         config: state.config,
         version: env!("CARGO_PKG_VERSION").to_string(),

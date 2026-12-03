@@ -1,6 +1,6 @@
-use sea_orm::{ActiveModelBehavior, DeriveEntityModel};
-use sea_orm::entity::prelude::*;
 use crate::entity::auth::{Singleton, StoredPasswordHash};
+use sea_orm::entity::prelude::*;
+use sea_orm::{ActiveModelBehavior, DeriveEntityModel};
 
 #[derive(Eq, PartialEq, Hash, Debug, Clone, DeriveEntityModel)]
 #[sea_orm(table_name = "auth_logins")]
@@ -10,8 +10,6 @@ pub struct Model {
     pub password_hash: StoredPasswordHash,
     pub app_generated: bool,
 }
-
-
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
 pub enum Relation {}

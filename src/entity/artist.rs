@@ -1,11 +1,14 @@
-use sea_orm::entity::prelude::*;
+use super::{
+    Album, AlbumArtistRelation, ArtworkActiveModel, ArtworkColumn, EntityWithArtwork, Track,
+    TrackArtistRelation,
+};
+use crate::database::errors::MalojaError;
+use crate::database::normalize;
 use sea_orm::Set;
+use sea_orm::entity::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_inline_default::serde_inline_default;
 use utoipa::ToSchema;
-use crate::database::errors::MalojaError;
-use crate::database::normalize;
-use super::{TrackArtistRelation, AlbumArtistRelation, Track, Album, EntityWithArtwork, ArtworkColumn, ArtworkActiveModel};
 
 #[derive(Eq, PartialEq, Hash, Debug, Clone, DeriveEntityModel, Serialize)]
 #[sea_orm(table_name = "music_artists")]
@@ -61,7 +64,8 @@ impl Related<Album> for Entity {
 impl EntityWithArtwork for Entity {
     const ARTWORK_COLUMN: ArtworkColumn = ArtworkColumn::ArtistId;
     const INFO_URL: &str = "/artist/";
-    const ARTWORK_ACTIVE_MODEL_CLAIMER: fn(ArtworkActiveModel, u32) -> ArtworkActiveModel = |m, x| { ArtworkActiveModel { artist_id: Set(Some(x)), ..m } };
+    const ARTWORK_ACTIVE_MODEL_CLAIMER: fn(ArtworkActiveModel, u32) -> ArtworkActiveModel =
+        |m, x| ArtworkActiveModel { artist_id: Set(Some(x)), ..m };
     const PLACEHOLDER_PATH: &str = "/placeholder/artist.svg";
 }
 
@@ -132,7 +136,7 @@ impl ArtistWriteContext {
 #[derive(PartialEq, Eq, Hash, Clone)]
 pub(crate) enum UniqueArtist {
     ById(u32),
-    ByInfo{ normalized_name: String },
+    ByInfo { normalized_name: String },
 }
 
 impl ArtistWrite {
@@ -142,11 +146,8 @@ impl ArtistWrite {
             None => {
                 if let Some(name) = self.name.as_ref() {
                     Ok(UniqueArtist::ByInfo { normalized_name: normalize(name) })
-                }
-                else {
-                    Err(MalojaError::MissingField {
-                        field: "name".parse().unwrap()
-                    })
+                } else {
+                    Err(MalojaError::MissingField { field: "name".parse().unwrap() })
                 }
             }
         }

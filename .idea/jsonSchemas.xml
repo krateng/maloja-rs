@@ -19,6 +19,22 @@
             </SchemaInfo>
           </value>
         </entry>
+        <entry key="rustfmt">
+          <value>
+            <SchemaInfo>
+              <option name="name" value="rustfmt" />
+              <option name="relativePathToSchema" value="https://www.schemastore.org/rustfmt.json" />
+              <option name="applicationDefined" value="true" />
+              <option name="patterns">
+                <list>
+                  <Item>
+                    <option name="path" value="rustfmt.toml" />
+                  </Item>
+                </list>
+              </option>
+            </SchemaInfo>
+          </value>
+        </entry>
       </map>
     </state>
   </component>

@@ -1,8 +1,8 @@
-use reqwest::Url;
-use sea_orm::{ActiveModelBehavior, DeriveEntityModel, DeriveRelation, EnumIter};
-use sea_orm::entity::prelude::*;
-use serde::Serialize;
 use crate::entity::media::FileIdentifier;
+use reqwest::Url;
+use sea_orm::entity::prelude::*;
+use sea_orm::{ActiveModelBehavior, DeriveEntityModel, DeriveRelation, EnumIter};
+use serde::Serialize;
 
 #[derive(Eq, PartialEq, Hash, Debug, Clone, DeriveEntityModel, Serialize)]
 #[sea_orm(table_name = "media_artwork")]
@@ -21,8 +21,6 @@ pub struct Model {
     // neither -> should not happen, just discard
     pub url: Option<String>,
     pub local_file: Option<FileIdentifier>,
-
-    
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
