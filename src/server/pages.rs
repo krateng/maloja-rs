@@ -395,11 +395,15 @@ pub async fn scrobbles(
 #[derive(Template)]
 #[template(path = "about.html")]
 struct AboutPage {
+    config: MalojaConfig,
     version: String,
     shared_page: SharedPage,
 }
-pub async fn about() -> Response {
+pub async fn about(
+    State(state): State<AppState>,
+) -> Response {
     let p = AboutPage {
+        config: state.config,
         version: env!("CARGO_PKG_VERSION").to_string(),
         shared_page: Default::default(),
     };

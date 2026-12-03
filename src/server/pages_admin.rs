@@ -6,6 +6,7 @@ use axum::http::HeaderValue;
 use axum::response::{Html, IntoResponse, Response};
 use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
 use crate::AppState;
+use crate::configuration::config::MalojaConfig;
 use crate::entity::ClientModel;
 use crate::server::notifications::{Notification, Toast};
 use crate::server::pages::SharedPage;
@@ -14,6 +15,7 @@ use super::filters;
 #[derive(Template)]
 #[template(path = "admin_auth.html")]
 pub struct AdminAuthPage{
+    config: MalojaConfig,
     sessions: Vec<ClientModel>,
     api_keys: Vec<ClientModel>,
     imported: Vec<ClientModel>,
@@ -26,6 +28,7 @@ pub async fn admin_auth(
 ) -> Response {
     let clients = state.db.get_clients().await.unwrap();
     let p = AdminAuthPage {
+        config: state.config,
         sessions: clients.sessions,
         api_keys: clients.api_keys,
         imported: clients.imported,

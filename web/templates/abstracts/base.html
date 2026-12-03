@@ -18,8 +18,9 @@
 			{% block style %}{% endblock %}
 		</style>
 
-
+        {% if config.javascript_frontend %}
 		<script src="/maloja.mjs" type="module"></script>
+		{% endif %}
 
 		<!-- not sending atm, should be widely available anyway
 		<link rel="preload" href="/assets/Ubuntu-Regular.ttf" as="font" type="font/woff2" crossorigin />

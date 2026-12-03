@@ -12,6 +12,7 @@ use axum_extra::TypedHeader;
 use serde::Deserialize;
 use time::SignedDuration;
 use crate::AppState;
+use crate::configuration::config::MalojaConfig;
 use crate::database::repository::auth::auth_check::Authorization;
 use crate::database::repository::auth::types::MalojaToken;
 use crate::entity::ClientModel;
@@ -26,6 +27,7 @@ const SESSION_COOKIE: &str = "session";
 #[derive(Template)]
 #[template(path = "login.html")]
 pub struct LoginPage{
+    config: MalojaConfig,
     sessions: Vec<ClientModel>,
     shared_page: SharedPage,
 }
@@ -48,6 +50,7 @@ pub async fn login(
     else {
         let clients = state.db.get_clients().await.unwrap();
         let p = LoginPage {
+            config: state.config,
             sessions: clients.sessions,
             shared_page: SharedPage {
                 notifications: extract_flash_cookies_full(jar),
