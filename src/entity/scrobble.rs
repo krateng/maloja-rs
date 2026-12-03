@@ -2,7 +2,6 @@ use super::{Client, Track, TrackRead, TrackWrite};
 use sea_orm::entity::prelude::*;
 use sea_orm::prelude::Json;
 use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
 
 #[derive(Eq, PartialEq, Hash, Debug, Clone, DeriveEntityModel, Serialize)]
 #[sea_orm(table_name = "music_scrobbles")]

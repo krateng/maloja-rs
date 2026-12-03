@@ -1,5 +1,4 @@
 use crate::configuration::app_state::AppState;
-use axum::handler::Handler;
 use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;

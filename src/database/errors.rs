@@ -2,7 +2,6 @@ use image::ImageError;
 use serde::Serialize;
 use std::path::PathBuf;
 use strum::{Display, EnumString};
-use utoipa::ToSchema;
 
 #[derive(Debug, Serialize, Clone, EnumString, Display)]
 pub enum MalojaError {

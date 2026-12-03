@@ -9,15 +9,12 @@ use crate::entity::{
     Scrobble, ScrobbleColumn, Singleton, StoredPasswordHash,
 };
 use auth_check::{AdminActionPermit, Authorization};
-use base64::Engine;
-use base64::engine::general_purpose;
 use chrono::Utc;
 use csscolorparser::NAMED_COLORS;
 use rand::seq::IndexedRandom;
-use sea_orm::sea_query::{Condition, Query};
+use sea_orm::sea_query::Query;
 use sea_orm::{ColumnTrait, EntityTrait, IntoActiveModel};
 use sea_orm::{NotSet, QueryFilter, Set};
-use sha2::{Digest, Sha256};
 use std::sync::LazyLock;
 
 impl MalojaDB {

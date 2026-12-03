@@ -7,8 +7,7 @@ use crate::database::normalize;
 use sea_orm::Set;
 use sea_orm::entity::prelude::*;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeSet, HashMap, HashSet};
-use utoipa::ToSchema;
+use std::collections::{BTreeSet, HashMap};
 
 #[derive(Eq, PartialEq, Hash, Debug, Clone, DeriveEntityModel, Serialize)]
 #[sea_orm(table_name = "music_albums")]

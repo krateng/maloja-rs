@@ -8,7 +8,7 @@ use crate::entity::{Client, ClientColumn, ClientModel, ClientType};
 use chrono::{Duration, TimeZone, Utc};
 use sea_orm::QueryFilter;
 use sea_orm::{ColumnTrait, IntoActiveModel};
-use sea_orm::{Condition, EntityTrait, Iden, Set};
+use sea_orm::{Condition, EntityTrait, Set};
 
 const WEB_SESSION_EXPIRY: Duration = Duration::days(30);
 const EXPIRY_REFRESH_THRESHOLD: Duration = Duration::days(2);

@@ -1,4 +1,3 @@
-use crate::database::errors::MalojaError;
 use rand::prelude::IndexedRandom;
 use sea_orm::DeriveValueType;
 use serde::Serialize;

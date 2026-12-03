@@ -2,8 +2,7 @@ use crate::AppState;
 use crate::database::errors::MalojaError;
 use crate::database::repository::auth::auth_check::Authorization;
 use crate::database::repository::media::ImageResult;
-use crate::entity::artist::Entity;
-use crate::entity::{Artist, EntityWithArtwork};
+use crate::entity::EntityWithArtwork;
 use crate::uri::PathEntity;
 use axum::Extension;
 use axum::body::{Body, Bytes};
@@ -11,7 +10,6 @@ use axum::extract::{Multipart, Path, Request, State};
 use axum::http::header;
 use axum::response::{IntoResponse, Redirect, Response};
 use axum_extra::headers::HeaderValue;
-use sea_orm::Iden;
 use tower::ServiceExt;
 use tower_http::services::ServeFile;
 

@@ -2,13 +2,11 @@ use crate::database::errors::MalojaError;
 use crate::entity::album::AlbumRead;
 use crate::entity::artist::ArtistRead;
 use crate::entity::track::TrackRead;
-use crate::timeranges::{ALL_TIME, RangeType, ValidTimeRange};
+use crate::timeranges::{RangeType, ValidTimeRange};
 use maloja_dto::api::v2::get::{Paginated, PaginationInfo};
-use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::cmp::min;
 use std::collections::HashMap;
-use std::convert::identity;
 use utoipa::IntoParams;
 
 // Every category of query / path arguments should have struct that converts both to and from the backend object that we use to represent its meaning

@@ -1,5 +1,4 @@
 use crate::entity::media::FileIdentifier;
-use reqwest::Url;
 use sea_orm::entity::prelude::*;
 use sea_orm::{ActiveModelBehavior, DeriveEntityModel, DeriveRelation, EnumIter};
 use serde::Serialize;

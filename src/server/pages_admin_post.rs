@@ -2,12 +2,12 @@ use crate::AppState;
 use crate::database::repository::auth::auth_check::Authorization;
 use crate::entity::ClientType;
 use crate::server::notifications::Notification;
-use axum::extract::{Query, State};
-use axum::response::{Html, IntoResponse, Redirect, Response};
+use axum::extract::State;
+use axum::response::{IntoResponse, Redirect, Response};
 use axum::{Extension, Form};
 use axum_extra::extract::CookieJar;
 use axum_extra::extract::cookie::{Cookie, SameSite};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_with::{DisplayFromStr, serde_as};
 use time::Duration;
 

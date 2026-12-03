@@ -11,7 +11,7 @@ use crate::entity::track_artist::Column as TrackArtistColumn;
 use crate::timeranges::ValidTimeRange;
 use sea_orm::sea_query::JoinType;
 use sea_orm::{
-    ColumnTrait, EntityTrait, QueryFilter, QueryOrder, QuerySelect, QueryTrait, RelationTrait,
+    ColumnTrait, EntityTrait, QueryFilter, QueryOrder, QuerySelect, RelationTrait,
 };
 
 impl MalojaDB {

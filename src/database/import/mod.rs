@@ -3,7 +3,7 @@ pub mod maloja;
 use crate::configuration::app_state::AppState;
 use crate::database::errors::MalojaError;
 use maloja::import_maloja;
-use std::{fs, io};
+use std::fs;
 
 pub async fn import(state: &AppState) -> Result<(i32, i32), MalojaError> {
     let import_folder = state.folders.data.join("import");

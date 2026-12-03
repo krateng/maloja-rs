@@ -52,11 +52,7 @@ pub use media::{
     },
 };
 
-use album::Relation as AlbumRelation;
 use album_artist::Relation as AlbumArtistRelation;
-use artist::Relation as ArtistRelation;
-use scrobble::Relation as ScrobbleRelation;
-use track::Relation as TrackRelation;
 use track_artist::Relation as TrackArtistRelation;
 
 pub trait EntityWithArtwork {

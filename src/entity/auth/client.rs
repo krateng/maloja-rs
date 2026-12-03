@@ -2,7 +2,6 @@ use crate::entity::Scrobble;
 use crate::entity::auth::ClientType;
 use sea_orm::entity::prelude::*;
 use sea_orm::{ActiveModelBehavior, DeriveEntityModel};
-use serde::{Deserialize, Serialize};
 
 #[derive(Eq, PartialEq, Hash, Debug, Clone, DeriveEntityModel)]
 #[sea_orm(table_name = "auth_clients")]

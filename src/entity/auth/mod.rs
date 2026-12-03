@@ -1,6 +1,6 @@
 use crate::database::errors::MalojaError;
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
-use sea_orm::{ColIdx, DeriveActiveEnum, DeriveValueType, EnumIter};
+use sea_orm::{DeriveActiveEnum, DeriveValueType, EnumIter};
 use serde::Deserialize;
 
 pub mod client;
