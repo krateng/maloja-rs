@@ -6,11 +6,7 @@ pub mod views;
 
 use crate::configuration::app_state::{AppState, ApplicationFolders};
 use crate::database::errors::MalojaError;
-use crate::entity::{
-    Artwork, Client, Login, album::Entity as Album, album_artist::Entity as AlbumArtist,
-    artist::Entity as Artist, scrobble::Entity as Scrobble, track::Entity as Track,
-    track_artist::Entity as TrackArtist,
-};
+use crate::entity::{album::Entity as Album, album_artist::Entity as AlbumArtist, artist::Entity as Artist, scrobble::Entity as Scrobble, track::Entity as Track, track_artist::Entity as TrackArtist, Artwork, Client, Login, Version};
 use import::import;
 use sea_orm::{
     ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, DbConn, Schema,
@@ -86,6 +82,8 @@ pub async fn create_tables(db: &DbConn) -> Result<(), MalojaError> {
 
     create_table(db, Client).await?;
     create_table(db, Login).await?;
+
+    create_table(db, Version).await?;
 
     create_table(db, Artwork).await?;
 

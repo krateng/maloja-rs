@@ -8,6 +8,7 @@ pub mod track_artist;
 // other
 mod auth;
 mod media;
+mod meta;
 
 pub use album::{
     ActiveModel as AlbumActiveModel, AlbumRead, AlbumWrite, Column as AlbumColumn, Entity as Album,
@@ -50,6 +51,14 @@ pub use media::{
         ActiveModel as ArtworkActiveModel, Column as ArtworkColumn, Entity as Artwork,
         Model as ArtworkModel,
     },
+};
+
+pub use meta::{
+    MetaKey,
+    version::{
+        ActiveModel as VersionActiveModel, Column as VersionColumn, Entity as Version,
+        Model as VersionModel,
+    }
 };
 
 use album_artist::Relation as AlbumArtistRelation;
