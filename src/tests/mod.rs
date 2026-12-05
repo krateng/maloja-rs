@@ -1,19 +1,14 @@
-use tempfile::TempDir;
-use crate::{database, setup, AppState};
 use crate::configuration::app_state::ApplicationFolders;
+use crate::{AppState, setup};
+use tempfile::TempDir;
 
 mod api;
 mod fixtures;
-mod parsing;
 mod import;
-
-
+mod parsing;
 
 fn create_sandbox() -> TempDir {
-    tempfile::Builder::new()
-        .prefix("test-maloja-")
-        .tempdir_in("/dev/shm")
-        .unwrap()
+    tempfile::Builder::new().prefix("test-maloja-").tempdir_in("/dev/shm").unwrap()
 }
 
 pub(crate) async fn common() -> AppState {

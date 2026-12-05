@@ -1,12 +1,10 @@
-use crate::{database, AppState};
-use crate::entity::artist::ArtistWrite;
+use crate::database::repository::auth::auth_check::Authorization;
 use crate::entity::scrobble::ScrobbleWrite;
 use crate::entity::track::TrackWrite;
-use rand::prelude::IndexedRandom;
+use crate::entity::{AlbumWrite, ArtistWriteContext};
+use crate::AppState;
 use rand::RngExt;
-use crate::database::repository::auth::auth_check::Authorization;
-use crate::database::repository::get_or_create::AttributedScrobbleWrite;
-use crate::entity::ArtistWriteContext;
+use rand::prelude::IndexedRandom;
 
 #[rustfmt::skip]
 const ARTIST_PRENAMES_FEMALE: &[&str] = &[
@@ -60,11 +58,17 @@ const SONG_NOUNS_PLURAL: &[&str] = &[
     "Dreams", "Spirits", "Secrets", "Storms",
 ];
 
-pub async fn fixture(amount_artists: u32, amount_tracks: u32, amount_scrobbles: u32, state: &AppState) {
+pub async fn fixture(
+    amount_artists: u32,
+    amount_tracks: u32,
+    amount_albums: u32,
+    amount_scrobbles: u32,
+    state: &AppState,
+) {
     let mut rng = rand::rng();
 
     let mut artists = vec![];
-    for _i in 0..amount_artists  {
+    for _i in 0..amount_artists {
         let (artist_prenames, artist_particles) = match rng.random_bool(0.5) {
             true => (
                 ARTIST_PRENAMES_FEMALE,
@@ -89,11 +93,35 @@ pub async fn fixture(amount_artists: u32, amount_tracks: u32, amount_scrobbles: 
         });
     }
 
-    let mut tracks = vec![];
-    for _i in 0..amount_tracks  {
+    let mut albums = vec![];
+    for _i in 0..amount_albums {
         let artist_amount =
             *[1usize, 1usize, 1usize, 2usize, 2usize, 3usize].choose(&mut rng).unwrap();
-        let track_artists: Vec<&ArtistWriteContext> = artists.sample(&mut rng, artist_amount).collect();
+        let album_artists: Vec<&ArtistWriteContext> =
+            artists.sample(&mut rng, artist_amount).collect();
+        let album_artists = album_artists.into_iter().map(|x| x.to_owned()).collect();
+
+        albums.push(AlbumWrite {
+            id: None,
+            album_title: Some(format!(
+                "{} {} {} {}",
+                SONG_DETERMINERS.choose(&mut rng).unwrap(),
+                SONG_NOUNS.choose(&mut rng).unwrap(),
+                SONG_PREPOSITIONS.choose(&mut rng).unwrap(),
+                SONG_NOUNS_PLURAL.choose(&mut rng).unwrap()
+            )),
+            album_artists: Some(album_artists),
+            mbid: None,
+            spotify_id: None,
+        });
+    }
+
+    let mut tracks = vec![];
+    for _i in 0..amount_tracks {
+        let artist_amount =
+            *[1usize, 1usize, 1usize, 2usize, 2usize, 3usize].choose(&mut rng).unwrap();
+        let track_artists: Vec<&ArtistWriteContext> =
+            artists.sample(&mut rng, artist_amount).collect();
         let track_artists = track_artists.into_iter().map(|x| x.to_owned()).collect();
         // wtf is this code
 
@@ -108,16 +136,17 @@ pub async fn fixture(amount_artists: u32, amount_tracks: u32, amount_scrobbles: 
             )),
             artists: Some(track_artists),
             track_length: None,
-            album: None,
+            album: albums.sample(&mut rng, 1).next().map(|x| x.to_owned()),
             mbid: None,
             spotify_id: None,
         });
     }
+
     let time = chrono::Utc::now() - chrono::Duration::days(1);
     let mut timestamp = time.timestamp();
 
     let mut scrobbles = vec![];
-    for _i in 0..amount_scrobbles  {
+    for _i in 0..amount_scrobbles {
         scrobbles.push(ScrobbleWrite {
             timestamp: Some(timestamp),
             track: tracks.choose(&mut rng).unwrap().to_owned(),
@@ -126,7 +155,7 @@ pub async fn fixture(amount_artists: u32, amount_tracks: u32, amount_scrobbles: 
 
         timestamp += rng.random_range(200..2000);
     }
-    
+
     let auth = Authorization::for_test();
     let permit = (&auth).try_into().unwrap();
 

@@ -1,19 +1,17 @@
-use std::collections::HashSet;
+use crate::database::repository::auth::auth_check::{Authorization, ScrobblePermit};
+use crate::entity::scrobble::ScrobbleWrite;
+use crate::entity::track::TrackWrite;
+use crate::entity::{ArtistWriteContext, TrackRead};
+use crate::tests::common;
+use crate::timeranges::ALL_TIME;
+use crate::AppState;
 use chrono::Utc;
 use itertools::Itertools;
-use crate::{database, AppState};
-use crate::database::repository::auth::auth_check::{Authorization, ScrobblePermit};
-use crate::database::repository::get_or_create::AttributedScrobbleWrite;
-use crate::entity::artist::ArtistWrite;
-use crate::entity::{ArtistRead, ArtistWriteContext, TrackRead};
-use crate::entity::scrobble::{Model, ScrobbleWrite};
-use crate::entity::track::TrackWrite;
-use crate::tests::common;
-use crate::timeranges::{ValidTimeRange, ALL_TIME};
+use std::collections::HashSet;
 
 type TrackInfo = (Vec<&'static str>, &'static str);
 
-fn create_scrobble_writes(tracks: Vec<TrackInfo>) -> Vec<ScrobbleWrite> {
+pub fn create_scrobble_writes(tracks: Vec<TrackInfo>) -> Vec<ScrobbleWrite> {
     let mut ts = Utc::now().timestamp();
     let writes: Vec<ScrobbleWrite> = tracks
         .into_iter()
@@ -59,8 +57,11 @@ fn test_permit() -> ScrobblePermit {
 fn assert_same_track(read: &TrackRead, compare: &TrackRead) {
     // for better debugging
     assert_eq!(
-        (read.artists.clone().into_iter().map(|a| a.name).sorted().join(",") , read.title.clone()),
-        (compare.artists.clone().into_iter().map(|a| a.name).sorted().join(",") , compare.title.clone())
+        (read.artists.clone().into_iter().map(|a| a.name).sorted().join(","), read.title.clone()),
+        (
+            compare.artists.clone().into_iter().map(|a| a.name).sorted().join(","),
+            compare.title.clone()
+        )
     );
     assert_eq!(read.id, compare.id);
 }
@@ -70,17 +71,18 @@ async fn assert_all_submitted_scrobbles_one_track(writes: Vec<ScrobbleWrite>, st
     for write in writes {
         state.db.submit_scrobbles(vec![write], false, true, &test_permit()).await.unwrap();
     }
-    let scrobbles = state.db.scrobbles(
-        &ALL_TIME, None, None, None,false
-    ).await.unwrap();
-    assert_eq!(scrobbles.len(), writes_amount, "The incorrect amount of scrobbles has been generated");
+    let scrobbles = state.db.scrobbles(&ALL_TIME, None, None, None, false).await.unwrap();
+    assert_eq!(
+        scrobbles.len(),
+        writes_amount,
+        "The incorrect amount of scrobbles has been generated"
+    );
     for scrobble in scrobbles.iter() {
         assert_same_track(&scrobble.track, &scrobbles[0].track);
     }
     //let tracks: HashSet<TrackRead> = scrobbles.into_iter().map(|scrobble| scrobble.track).collect();
     //assert_eq!(tracks.len(), 1);
 }
-
 
 fn ignore_capitalization_data() -> Vec<ScrobbleWrite> {
     let tracks: Vec<TrackInfo> = vec![
@@ -135,7 +137,10 @@ fn ignore_duplicate_artists_data() -> Vec<ScrobbleWrite> {
         (vec!["Soyeon", "Jennie", "Dahyun", "Soyeon"], "VfB Stuttgart, ein Leben lang!"),
         (vec!["Soyeon", "Jennie", "Dahyun", "Jennie"], "VfB Stuttgart, ein Leben lang!"),
         (vec!["Soyeon", "Jennie", "Dahyun", "Dahyun"], "VfB Stuttgart, ein Leben lang!"),
-        (vec!["Soyeon", "Jennie", "Dahyun", "soyeon", "jennie", "dahyun"], "VfB Stuttgart, ein Leben lang!"),
+        (
+            vec!["Soyeon", "Jennie", "Dahyun", "soyeon", "jennie", "dahyun"],
+            "VfB Stuttgart, ein Leben lang!",
+        ),
     ];
     create_scrobble_writes(tracks)
 }
@@ -152,7 +157,6 @@ async fn ignore_duplicate_artists_batch() {
     let state = common().await;
     let writes = ignore_duplicate_artists_data();
     assert_all_submitted_scrobbles_one_track(writes, state).await;
-
 }
 
 fn parse_multi_artists_data() -> Vec<ScrobbleWrite> {
@@ -192,14 +196,10 @@ async fn parse_multi_artists_batch() {
 #[tokio::test]
 async fn provide_artist_by_id() {
     let state = common().await;
-    let writes = create_scrobble_writes(vec![
-        (vec!["Jihyo"], "The Elven Priestess"),
-    ]);
+    let writes = create_scrobble_writes(vec![(vec!["Jihyo"], "The Elven Priestess")]);
     state.db.submit_scrobbles(writes, false, true, &test_permit()).await.unwrap();
 
-    let scrobbles = state.db.scrobbles(
-        &ALL_TIME, None, None, None,false
-    ).await.unwrap();
+    let scrobbles = state.db.scrobbles(&ALL_TIME, None, None, None, false).await.unwrap();
     assert_eq!(scrobbles.len(), 1, "The incorrect amount of scrobbles has been generated");
     let jihyo_id = scrobbles.first().unwrap().track.artists.first().unwrap().id;
 
@@ -208,16 +208,14 @@ async fn provide_artist_by_id() {
         track: TrackWrite {
             id: None,
             title: Some("Thigh Noon".parse().unwrap()),
-            artists: Some(vec![
-                ArtistWriteContext {
-                    id: Some(jihyo_id),
-                    name: None,
-                    alias: None,
-                    primary: true,
-                    mbid: None,
-                    spotify_id: None,
-                }
-            ]),
+            artists: Some(vec![ArtistWriteContext {
+                id: Some(jihyo_id),
+                name: None,
+                alias: None,
+                primary: true,
+                mbid: None,
+                spotify_id: None,
+            }]),
             track_length: None,
             album: None,
             mbid: None,
@@ -227,25 +225,24 @@ async fn provide_artist_by_id() {
     };
 
     state.db.submit_scrobbles(vec![new_scrobble], false, true, &test_permit()).await.unwrap();
-    let scrobbles = state.db.scrobbles(
-        &ALL_TIME, None, None, None,false
-    ).await.unwrap();
+    let scrobbles = state.db.scrobbles(&ALL_TIME, None, None, None, false).await.unwrap();
     assert_eq!(scrobbles.len(), 2, "The incorrect amount of scrobbles has been generated");
-    let artist_ids: HashSet<u32> = scrobbles.into_iter().map(|scrobble| scrobble.track).flat_map(|x| x.artists).map(|x| x.id).collect();
+    let artist_ids: HashSet<u32> = scrobbles
+        .into_iter()
+        .map(|scrobble| scrobble.track)
+        .flat_map(|x| x.artists)
+        .map(|x| x.id)
+        .collect();
     assert_eq!(artist_ids.len(), 1);
 }
 
 #[tokio::test]
 async fn provide_track_by_id() {
     let state = common().await;
-    let writes = create_scrobble_writes(vec![
-        (vec!["Jihyo"], "The Elven Priestess"),
-    ]);
+    let writes = create_scrobble_writes(vec![(vec!["Jihyo"], "The Elven Priestess")]);
     state.db.submit_scrobbles(writes, false, true, &test_permit()).await.unwrap();
 
-    let scrobbles = state.db.scrobbles(
-        &ALL_TIME, None, None, None,false
-    ).await.unwrap();
+    let scrobbles = state.db.scrobbles(&ALL_TIME, None, None, None, false).await.unwrap();
     assert_eq!(scrobbles.len(), 1, "The incorrect amount of scrobbles has been generated");
     let song_id = scrobbles.first().unwrap().track.id;
 
@@ -264,12 +261,9 @@ async fn provide_track_by_id() {
     };
 
     state.db.submit_scrobbles(vec![new_scrobble], false, true, &test_permit()).await.unwrap();
-    let scrobbles = state.db.scrobbles(
-        &ALL_TIME, None, None, None,false
-    ).await.unwrap();
+    let scrobbles = state.db.scrobbles(&ALL_TIME, None, None, None, false).await.unwrap();
     assert_eq!(scrobbles.len(), 2, "The incorrect amount of scrobbles has been generated");
-    let track_ids: HashSet<u32> = scrobbles.into_iter().map(|scrobble| scrobble.track).map(|x| x.id).collect();
+    let track_ids: HashSet<u32> =
+        scrobbles.into_iter().map(|scrobble| scrobble.track).map(|x| x.id).collect();
     assert_eq!(track_ids.len(), 1);
-
-
 }

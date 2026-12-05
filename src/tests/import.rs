@@ -1,10 +1,10 @@
+use crate::database::import::import;
+use crate::entity::TrackRead;
+use crate::tests::common;
+use crate::timeranges::ALL_TIME;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::PathBuf;
-use crate::database::import::import;
-use crate::entity::{AlbumRead, ArtistRead, TrackRead};
-use crate::tests::common;
-use crate::timeranges::ALL_TIME;
 
 const TEST_FILES_FOLDER: &str = "./tests_input/import";
 
@@ -12,9 +12,13 @@ fn assert_track_title(track: &TrackRead, expected: &str) {
     assert_eq!(track.title, expected);
 }
 fn assert_track_artists(track: &TrackRead, expected: Vec<&str>) {
-    let actual: HashSet<String> = track.artists.clone()
-        .into_iter().map(|artist| (artist.id, artist.name))
-        .collect::<HashMap<u32, _>>().into_values()
+    let actual: HashSet<String> = track
+        .artists
+        .clone()
+        .into_iter()
+        .map(|artist| (artist.id, artist.name))
+        .collect::<HashMap<u32, _>>()
+        .into_values()
         .collect();
     let should = expected.into_iter().map(|x| x.to_string()).collect();
     assert_eq!(actual, should);
@@ -25,9 +29,12 @@ fn assert_album_title(track: &TrackRead, expected: Option<&str>) {
 fn assert_album_artists(track: &TrackRead, expected: Option<Vec<&str>>) {
     match (track.album.clone(), expected) {
         (Some(album), Some(expected)) => {
-            let actual: HashSet<String> = album.album_artists
-                .into_iter().map(|artist| (artist.id, artist.name))
-                .collect::<HashMap<u32, _>>().into_values()
+            let actual: HashSet<String> = album
+                .album_artists
+                .into_iter()
+                .map(|artist| (artist.id, artist.name))
+                .collect::<HashMap<u32, _>>()
+                .into_values()
                 .collect();
             let should = expected.into_iter().map(|x| x.to_string()).collect();
             assert_eq!(actual, should);
@@ -48,13 +55,12 @@ async fn import_maloja() {
     fs::copy(
         PathBuf::from(TEST_FILES_FOLDER).join("maloja_export.json"),
         target_folder.join("maloja_export.json"),
-    ).unwrap();
+    )
+    .unwrap();
 
     import(&state).await.unwrap();
 
-    let scrobbles = state.db.scrobbles(
-        &ALL_TIME, None, None, None,false
-    ).await.unwrap();
+    let scrobbles = state.db.scrobbles(&ALL_TIME, None, None, None, false).await.unwrap();
 
     assert_eq!(scrobbles.len(), 3, "The incorrect amount of scrobbles has been generated");
 
