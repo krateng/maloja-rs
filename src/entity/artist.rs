@@ -3,7 +3,7 @@ use super::{
     TrackArtistRelation,
 };
 use crate::database::errors::MalojaError;
-use crate::database::normalize;
+use crate::database::normalize_for_unique;
 use sea_orm::Set;
 use sea_orm::entity::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -145,7 +145,7 @@ impl ArtistWrite {
             Some(id) => Ok(UniqueArtist::ById(id)),
             None => {
                 if let Some(name) = self.name.as_ref() {
-                    Ok(UniqueArtist::ByInfo { normalized_name: normalize(name) })
+                    Ok(UniqueArtist::ByInfo { normalized_name: normalize_for_unique(name) })
                 } else {
                     Err(MalojaError::MissingField { field: "name".parse().unwrap() })
                 }

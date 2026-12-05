@@ -4,7 +4,7 @@ use super::{
     TrackArtistRelation,
 };
 use crate::database::errors::MalojaError;
-use crate::database::normalize;
+use crate::database::normalize_for_unique;
 use sea_orm::Set;
 use sea_orm::entity::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -137,7 +137,7 @@ impl TrackWrite {
                         })
                         .collect::<Result<_, _>>()?;
                     Ok(UniqueTrack::ByInfo {
-                        normalized_title: normalize(title),
+                        normalized_title: normalize_for_unique(title),
                         artist_ids: artist_ids.into_iter().collect(),
                     })
                 } else {

@@ -1,4 +1,4 @@
-use crate::database::normalize;
+use crate::database::normalize_for_unique;
 use crate::entity::{
     AlbumActiveModel, AlbumWrite, ArtistActiveModel, ArtistWrite, ScrobbleActiveModel,
     ScrobbleWrite, TrackActiveModel, TrackWrite,
@@ -12,7 +12,7 @@ pub fn artist_write_to_model(artist: ArtistWrite) -> ArtistActiveModel {
     ArtistActiveModel {
         id: NotSet,
         name: Set(artist.name.clone().expect("Cannot save artist without name.")),
-        name_normalized: Set(normalize(&*artist.name.expect("Cannot save artist without name."))),
+        name_normalized: Set(normalize_for_unique(&*artist.name.expect("Cannot save artist without name."))),
         mbid: Set(artist.mbid),
         spotify_id: Set(artist.spotify_id),
         parent_artist_id: NotSet,
@@ -23,7 +23,7 @@ pub fn track_write_to_model(track: TrackWrite) -> TrackActiveModel {
     TrackActiveModel {
         id: NotSet,
         title: Set(track.title.clone().expect("Cannot save track without title.")),
-        title_normalized: Set(normalize(&*track.title.expect("Cannot save track without title."))),
+        title_normalized: Set(normalize_for_unique(&*track.title.expect("Cannot save track without title."))),
         track_length: Set(track.track_length),
         album_id: NotSet, // relations are handled outside of this
         mbid: Set(track.mbid),
@@ -35,7 +35,7 @@ pub fn album_write_to_model(album: AlbumWrite) -> AlbumActiveModel {
     AlbumActiveModel {
         id: NotSet,
         album_title: Set(album.album_title.clone().expect("Cannot save album without title.")),
-        album_title_normalized: Set(normalize(
+        album_title_normalized: Set(normalize_for_unique(
             &*album.album_title.expect("Cannot save album without title."),
         )),
         mbid: Set(album.mbid),

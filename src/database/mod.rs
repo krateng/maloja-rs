@@ -106,6 +106,15 @@ async fn create_table<E: sea_orm::EntityTrait>(db: &DbConn, entity: E) -> Result
 }
 
 /// Shared function to normalize titles and names for the purpose of duplication detection
-pub fn normalize(input: &str) -> String {
-    input.to_lowercase().replace("_", "-").replace(" ", "-")
+pub fn normalize_for_unique(input: &str) -> String {
+    input.to_lowercase()
+        .replace("_", "-")
+        .replace(" ", "-")
+}
+pub fn normalize_for_search(input: &str) -> String {
+    input.to_lowercase()
+        .replace("_", " ")
+        .replace("-", " ")
+        .replace("(", " ")
+        .replace(")", " ")
 }
