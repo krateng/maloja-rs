@@ -8,7 +8,7 @@
 
 		<title>{% block title %}{% endblock title %}</title>
 		<meta name="description" content='Maloja is a self-hosted music scrobble server.' />
-		<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+		<link rel="icon" type="image/png" href="/logo.png" />
 
 		<meta name="color-scheme" content="dark" />
 		<meta name="darkreader" content="we-are-already-dark" />
@@ -38,7 +38,7 @@
 		    <form id="top_image_form" method="post" enctype="multipart/form-data" action="{% block media_upload_url %}{% endblock media_upload_url %}">
 		    {% endif %}
 			<img
-					src="{% block imageurl %}/favicon.png{% endblock imageurl %}"
+					src="{% block imageurl %}/logo.png{% endblock imageurl %}"
 					id="top_image"
 					class="{% block top_image_classes %}{% endblock top_image_classes %}"
 					alt="{% block imagealt %}Maloja Logo{% endblock imagealt %}"
@@ -73,7 +73,7 @@
             <a href="/about">About</a>
           </div>
           <div id="notch">
-            <a href="/"><img style="display:block;" src="/favicon.png" alt="Maloja Logo"/></a>
+            <a href="/"><img style="display:block;" src="/logo.png" alt="Maloja Logo"/></a>
           </div>
           <div id="right-side">
             <span>

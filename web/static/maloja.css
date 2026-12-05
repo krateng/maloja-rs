@@ -6,15 +6,18 @@
     --base-color-accent-dark: #1d1d21;
     --base-color-accent-light: #404044;
 
+    --maloja-logo-color: #dec329;
+    --maloja-logo-secondary-color: #270027;
+
     --text-color: beige;
     --text-color-selected: rgba(245, 245, 220, 0.72);
     --text-color-secondary: #bbb;
     --text-color-tertiary: grey;
-    --text-color-focus: yellow;
+    --text-color-focus: var(--maloja-logo-color);
 
     --ctrl-element-color-bg: rgba(0, 255, 255, 0.1);
     --ctrl-element-color-main: rgba(103, 85, 0, 0.7);
-    --ctrl-element-color-focus: gold;
+    --ctrl-element-color-focus: var(--maloja-logo-color);
 
     --button-color-bg: var(--text-color);
     --button-color-bg-focus: var(--text-color-focus);

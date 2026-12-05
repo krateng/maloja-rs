@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="-25 -25 50 50"
+     role="img" aria-label="Maloja Logo">
+  <title>Maloja Logo</title>
+  <g fill="#dec329" stroke="#270027" stroke-width="3" paint-order="stroke">
+    <path data-comment="j long part" d="M21 0A21 21 0 0 1 3.647 20.681L2.605 14.772A15 15 0 0 0 15 0Z"  transform="rotate(0)" />
+    <path data-comment="j dot" d="M21 0A21 21 0 0 1 19.734 7.182L14.095 5.130A15 15 0 0 0 15 0Z" transform="rotate(-30)" />
+    <path data-comment="central o" d="M0-14A14 14 0 000 14 14 14 0 000-14M0-8A8 8 0 010 8 8 8 0 010-8Z" />
+  </g>
+  
+  
+</svg>
