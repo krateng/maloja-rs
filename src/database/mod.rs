@@ -6,23 +6,23 @@ pub mod views;
 
 use crate::configuration::app_state::{AppState, ApplicationFolders};
 use crate::database::errors::MalojaError;
-use crate::entity::{album::Entity as Album, album_artist::Entity as AlbumArtist, artist::Entity as Artist, scrobble::Entity as Scrobble, track::Entity as Track, track_artist::Entity as TrackArtist, Artwork, Client, Login, Version};
+use crate::entity::{album::Entity as Album, album_artist::Entity as AlbumArtist, artist::Entity as Artist, scrobble::Entity as Scrobble, track::Entity as Track, track_artist::Entity as TrackArtist, Artwork, Client, Login, Version, MetaKey};
 use import::import;
-use sea_orm::{
-    ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, DbConn, Schema,
-    Statement,
-};
+use sea_orm::{ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, DbConn, EntityTrait, IntoActiveModel, Schema, Set, Statement, Update};
 use std::path::PathBuf;
+use crate::database::repository::MalojaDB;
 
 fn get_database_path(folders: &ApplicationFolders) -> PathBuf {
     folders.data.join("maloja.sqlite")
 }
 
 pub async fn init_db(state: &AppState) -> Result<(), MalojaError> {
-    let db = connect(&state.folders).await?;
-    assert_eq!(db.get_database_backend(), DbBackend::Sqlite);
+    // we use a separate connection than the final appstate one that has access to repo methods!
+    // TODO: why? is this just a leftover from when i didnt know wtf was going on?
+    let connection = connect(&state.folders).await?;
+    assert_eq!(connection.get_database_backend(), DbBackend::Sqlite);
 
-    let version: String = db
+    let version: String = connection
         .query_one_raw(Statement::from_string(
             sea_orm::DatabaseBackend::Sqlite,
             "SELECT sqlite_version();".to_owned(),
@@ -34,7 +34,12 @@ pub async fn init_db(state: &AppState) -> Result<(), MalojaError> {
     log::info!("Using SQLite {}", version);
 
     log::info!("Checking Database schema...");
-    create_tables(&db).await?;
+    create_tables(&connection).await?;
+
+    // from here on out the normal db in the state so we have access to the repo
+    log::info!("Updating database normalizations...");
+    update_normalizations(&state.db).await?;
+
     log::info!("Checking imports...");
     match import(state).await {
         Ok((imported, failed)) => {
@@ -103,6 +108,16 @@ async fn create_table<E: sea_orm::EntityTrait>(db: &DbConn, entity: E) -> Result
 
     // TODO: STRICT types
     Ok(())
+}
+
+async fn update_normalizations(db: &MalojaDB) -> Result<bool, MalojaError> {
+    if db.meta_key_outdated(MetaKey::NormalizationVersion).await? {
+        let _updated = db.normalize_entities().await?;
+        Ok(true)
+    }
+    else {
+        Ok(false)
+    }
 }
 
 /// Shared function to normalize titles and names for the purpose of duplication detection

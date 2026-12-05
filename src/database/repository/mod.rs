@@ -7,6 +7,8 @@ pub mod media;
 pub mod resolve;
 pub mod scrobbles;
 pub mod stats;
+mod meta;
+mod normalize;
 
 use crate::configuration::app_state::ApplicationFolders;
 use crate::database::connect;
