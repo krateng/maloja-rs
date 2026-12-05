@@ -417,7 +417,8 @@ impl ValidTimeRange {
         let ranges: Vec<ValidTimeRange> = successors(Some(first_range), |prev| {
             // datetime boundaries always get the border, which means if we convert to timestamp, we get
             // the one that counts for the next range
-            if !prev.includes_timestamp(last.timestamp() - 1) { prev.next() } else { None }
+            let reached_last = prev.includes_timestamp(last.timestamp() - 1);
+            if reached_last { None } else { prev.next() }
         })
         .collect();
 
@@ -429,12 +430,14 @@ impl BaseTimeRange {
     // we assume the object has been created via the methods and is therefore valid, since it will not be
     // possible to create it from outside directly - but obviously this isnt a hard constraint on the type
     // when inside this module
+    /// Returns the first NaiveDate of this time range as well as the first that is no longer in it.
+    /// CAREFUL: The second date is not the last date of the range!
     fn naive_date_boundaries(&self) -> (NaiveDate, NaiveDate) {
         match self {
             BaseTimeRange::Day { date } => {
                 (*date, date.checked_add_days(Days::new(1)).expect(&OUT_OF_RANGE_PANIC))
             }
-            BaseTimeRange::Week { week } => (week.first_day(), week.last_day()),
+            BaseTimeRange::Week { week } => (week.first_day(), week.last_day().checked_add_days(Days::new(1)).expect(&OUT_OF_RANGE_PANIC)),
             BaseTimeRange::Month { year, month } => {
                 let first_day = Date::from_ymd_opt(*year as i32, month.number_from_month(), 1)
                     .expect(&OUT_OF_RANGE_PANIC);
