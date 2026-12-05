@@ -23,6 +23,9 @@ pub struct Model {
     #[serde(skip_serializing, skip_deserializing)]
     pub title_normalized: String,
 
+    #[serde(skip_serializing, skip_deserializing)]
+    pub title_normalized_search: String,
+
     /// Duration of the full track in seconds
     pub track_length: Option<u32>,
 

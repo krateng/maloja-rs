@@ -21,7 +21,12 @@ pub struct Model {
 
     /// Normalized name for the database
     #[sea_orm(unique)]
+    #[serde(skip_serializing, skip_deserializing)]
     pub name_normalized: String,
+
+    #[sea_orm(unique)]
+    #[serde(skip_serializing, skip_deserializing)]
+    pub name_normalized_search: String,
 
     #[sea_orm(unique)]
     pub mbid: Option<String>,

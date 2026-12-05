@@ -22,6 +22,9 @@ pub struct Model {
     #[serde(skip_serializing, skip_deserializing)]
     pub album_title_normalized: String,
 
+    #[serde(skip_serializing, skip_deserializing)]
+    pub album_title_normalized_search: String,
+
     #[sea_orm(unique)]
     pub mbid: Option<String>,
 
