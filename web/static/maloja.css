@@ -181,6 +181,14 @@ table.entity_table span.tertiary_cell_info {
     font-size: 80%;
     display: block;
 }
+table.entity_table td.icon {
+    height: 1lh;
+    width: 1lh;
+}
+table.entity_table td.icon img {
+    height: 1lh;
+    width: 1lh;
+}
 table.entity_table td.time {
     font-size: 90%;
     color: var(--text-color-tertiary);
