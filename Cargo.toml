@@ -26,6 +26,7 @@ strum = { version = "0.28.0", features = ["derive"] }
 colored = { version = "3.0.0" }
 base64 = {  version = "0.23.1" }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif", "rayon", "avif"] }
+unicode-normalization = {  version = "0.1.24" }
 # web server
 axum = { version = "0.8.1", features = ["multipart"] }
 axum-extra = { version = "0.12.6", features = ["cookie", "typed-header", "query"] }

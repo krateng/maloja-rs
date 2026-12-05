@@ -1,7 +1,7 @@
 use log::info;
 use sea_orm::{EntityTrait, IntoActiveModel, Set, TransactionTrait};
 use crate::database::errors::MalojaError;
-use crate::database::normalize_for_unique;
+use crate::database::{normalize_for_search, normalize_for_unique};
 use crate::database::repository::MalojaDB;
 use crate::entity::{Artist, MetaKey};
 
@@ -13,9 +13,11 @@ impl MalojaDB {
         let mut update_artists = vec![];
         for artist in Artist::find().all(&txn).await? {
             let fresh_normalization = normalize_for_unique(&artist.name);
-            if artist.name_normalized != fresh_normalization {
+            let fresh_normalization_search = normalize_for_search(&artist.name);
+            if artist.name_normalized != fresh_normalization || artist.name_normalized_search != fresh_normalization_search {
                 let mut am = artist.into_active_model();
                 am.name_normalized = Set(fresh_normalization);
+                am.name_normalized_search = Set(fresh_normalization_search);
                 update_artists.push(am);
             }
         }

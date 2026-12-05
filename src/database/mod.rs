@@ -10,6 +10,8 @@ use crate::entity::{album::Entity as Album, album_artist::Entity as AlbumArtist,
 use import::import;
 use sea_orm::{ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, DbConn, EntityTrait, IntoActiveModel, Schema, Set, Statement, Update};
 use std::path::PathBuf;
+use itertools::Itertools;
+use unicode_normalization::UnicodeNormalization;
 use crate::database::repository::MalojaDB;
 
 fn get_database_path(folders: &ApplicationFolders) -> PathBuf {
@@ -127,9 +129,23 @@ pub fn normalize_for_unique(input: &str) -> String {
         .replace(" ", "-")
 }
 pub fn normalize_for_search(input: &str) -> String {
-    input.to_lowercase()
-        .replace("_", " ")
-        .replace("-", " ")
-        .replace("(", " ")
-        .replace(")", " ")
+    input.nfd()
+        .flat_map(char::to_lowercase)
+        .filter_map(|c| {
+            match c {
+                c if c.is_alphanumeric() || c.is_whitespace() => Some(c),
+                // - and _ are separators. if i search for tang, wu-tan clan should be up
+                // there
+                '-' | '_' => Some(' '),
+                // ( ) and stuff doesnt count as word separator for sorting
+                // if its together like (G)I-DLE its kinda not a word and searching i-dle should
+                // not rank it higher than any other appearance of idle
+                // ok this is a bad example due to the rename but you get the point
+                // same for /, 'da' does not rank K/DA ahead of badabingbadaboom or whatever
+                _ => None,
+            }
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .join(" ")
 }
