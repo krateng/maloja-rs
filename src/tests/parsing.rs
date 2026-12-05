@@ -1,10 +1,10 @@
+use crate::AppState;
 use crate::database::repository::auth::auth_check::{Authorization, ScrobblePermit};
 use crate::entity::scrobble::ScrobbleWrite;
 use crate::entity::track::TrackWrite;
 use crate::entity::{ArtistWriteContext, TrackRead};
 use crate::tests::common;
 use crate::timeranges::ALL_TIME;
-use crate::AppState;
 use chrono::Utc;
 use itertools::Itertools;
 use std::collections::HashSet;

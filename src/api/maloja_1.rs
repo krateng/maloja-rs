@@ -3,12 +3,11 @@ use crate::configuration::app_state::AppState;
 use crate::database::errors::MalojaError;
 use crate::database::repository::auth::types::MalojaToken;
 use crate::entity::{
-    AlbumWrite, ArtistWriteContext,
-    ScrobbleWrite as InternalScrobbleWrite, TrackWrite,
+    AlbumWrite, ArtistWriteContext, ScrobbleWrite as InternalScrobbleWrite, TrackWrite,
 };
+use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use axum::Json;
 use axum_extra::extract::Query;
 use maloja_dto::api::v1::{
     ResponseError, ResponseErrorType, ResponseStatusFailed, ResponseStatusSucceeded, ResponseTrack,

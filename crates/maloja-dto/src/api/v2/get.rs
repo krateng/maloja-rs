@@ -73,12 +73,8 @@ pub struct Artist {
     pub name: String,
 }
 
-
 #[derive(Serialize)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema),
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct Paginated<T: Clone> {
     #[cfg_attr(feature = "utoipa", schema(inline))]
     pub pagination: PaginationInfo,
@@ -87,10 +83,7 @@ pub struct Paginated<T: Clone> {
 }
 
 #[derive(Serialize, Clone, Debug)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema),
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct PaginationInfo {
     #[cfg_attr(feature = "utoipa", schema(examples(2), minimum = 1))]
     pub page: u32,
@@ -103,10 +96,7 @@ pub struct PaginationInfo {
 }
 
 #[derive(Serialize, Clone, Debug)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema),
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct ChartsEntry<T> {
     #[cfg_attr(feature = "utoipa", schema(examples(3), minimum = 1))]
     pub rank: u32,
@@ -116,10 +106,7 @@ pub struct ChartsEntry<T> {
     //pub seconds: u32
 }
 #[derive(Serialize, Clone, Debug)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema),
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct TopEntry<T> {
     #[cfg_attr(feature = "utoipa", schema(examples("2024")))]
     pub time_range: String,
@@ -130,10 +117,7 @@ pub struct TopEntry<T> {
 }
 
 #[derive(Serialize, Clone, Debug)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema),
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct PulseEntry {
     #[cfg_attr(feature = "utoipa", schema(examples("2024")))]
     pub time_range: String,
@@ -142,10 +126,7 @@ pub struct PulseEntry {
 }
 
 #[derive(Serialize, Clone, Debug)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema),
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct PerformanceEntry {
     #[cfg_attr(feature = "utoipa", schema(examples("2024")))]
     pub time_range: String,

@@ -1,7 +1,7 @@
 use crate::database::normalize;
 use crate::entity::{
-    AlbumActiveModel, AlbumWrite, ArtistActiveModel, ArtistWrite, ScrobbleActiveModel, ScrobbleWrite,
-    TrackActiveModel, TrackWrite,
+    AlbumActiveModel, AlbumWrite, ArtistActiveModel, ArtistWrite, ScrobbleActiveModel,
+    ScrobbleWrite, TrackActiveModel, TrackWrite,
 };
 use sea_orm::{NotSet, Set};
 use std::time::{SystemTime, UNIX_EPOCH};

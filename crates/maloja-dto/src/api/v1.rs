@@ -1,6 +1,5 @@
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde::de::IgnoredAny;
-use crate::timestamp::MalojaTimestamp;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
 #[cfg_attr(
@@ -37,22 +36,16 @@ pub struct SubmitScrobble {
 // responses
 
 #[derive(Serialize)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema)
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 #[serde(untagged)]
 /// JSON Response from the v1 API scrobble endpoint
 pub enum ScrobbleResponse {
     Success(ScrobbleResponseSuccess),
-    Error(ScrobbleResponseError)
+    Error(ScrobbleResponseError),
 }
 
 #[derive(Clone, Eq, Hash, PartialEq, Debug, Serialize)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema)
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct ScrobbleResponseSuccess {
     #[cfg_attr(feature = "utoipa", schema(inline))]
     pub status: ResponseStatusSucceeded,
@@ -61,14 +54,11 @@ pub struct ScrobbleResponseSuccess {
     #[cfg_attr(feature = "utoipa", schema(inline))]
     pub desc: String,
     #[cfg_attr(feature = "utoipa", schema(inline))]
-    pub warnings: Option<Vec<ResponseWarning>>
+    pub warnings: Option<Vec<ResponseWarning>>,
 }
 
 #[derive(Clone, Eq, Hash, PartialEq, Debug, Serialize)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema)
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct ScrobbleResponseError {
     #[cfg_attr(feature = "utoipa", schema(inline))]
     pub status: ResponseStatusFailed,
@@ -77,28 +67,19 @@ pub struct ScrobbleResponseError {
 }
 
 #[derive(Clone, Eq, Hash, PartialEq, Debug, Serialize)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema)
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub enum ResponseStatusSucceeded {
     Success,
 }
 #[derive(Clone, Eq, Hash, PartialEq, Debug, Serialize)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema)
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub enum ResponseStatusFailed {
     Failure,
     Error,
 }
 
 #[derive(Clone, Eq, Hash, PartialEq, Debug, Serialize)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema)
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct ResponseWarning {
     #[cfg_attr(feature = "utoipa", schema(inline))]
     #[serde(rename = "type")]
@@ -110,10 +91,7 @@ pub struct ResponseWarning {
 }
 
 #[derive(Clone, Eq, Hash, PartialEq, Debug, Serialize)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema)
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct ResponseError {
     #[cfg_attr(feature = "utoipa", schema(inline))]
     #[serde(rename = "type")]
@@ -125,10 +103,7 @@ pub struct ResponseError {
 }
 
 #[derive(Clone, Eq, Hash, PartialEq, Debug, Serialize)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema)
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 #[serde(untagged)]
 pub enum ResponseWarningOrErrorValue {
     Single(String),
@@ -136,10 +111,7 @@ pub enum ResponseWarningOrErrorValue {
 }
 
 #[derive(Clone, Eq, Hash, PartialEq, Debug, Serialize)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema)
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum ResponseErrorType {
     UnknownError,
@@ -155,10 +127,7 @@ pub enum ResponseErrorType {
 }
 
 #[derive(Clone, Eq, Hash, PartialEq, Debug, Serialize)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema)
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum ResponseWarningType {
     ScrobbleExists,
@@ -169,10 +138,7 @@ pub enum ResponseWarningType {
 }
 
 #[derive(Clone, Eq, Hash, PartialEq, Debug, Serialize)]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema)
-)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct ResponseTrack {
     #[cfg_attr(feature = "utoipa", schema(inline))]
     pub artists: Vec<String>,
@@ -189,4 +155,6 @@ fn as_presence<S: Serializer>(_: &bool, s: S) -> Result<S::Ok, S::Error> {
     s.serialize_str("true")
 }
 
-fn is_false(b: &bool) -> bool { !*b }
+fn is_false(b: &bool) -> bool {
+    !*b
+}

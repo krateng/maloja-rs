@@ -10,9 +10,7 @@ use crate::entity::track::{Column as TrackColumn, Relation as TrackRelation};
 use crate::entity::track_artist::Column as TrackArtistColumn;
 use crate::timeranges::ValidTimeRange;
 use sea_orm::sea_query::JoinType;
-use sea_orm::{
-    ColumnTrait, EntityTrait, QueryFilter, QueryOrder, QuerySelect, RelationTrait,
-};
+use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder, QuerySelect, RelationTrait};
 
 impl MalojaDB {
     pub async fn scrobbles(

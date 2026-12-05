@@ -1,8 +1,8 @@
+use crate::AppState;
 use crate::database::repository::auth::auth_check::Authorization;
 use crate::entity::scrobble::ScrobbleWrite;
 use crate::entity::track::TrackWrite;
 use crate::entity::{AlbumWrite, ArtistWriteContext};
-use crate::AppState;
 use rand::RngExt;
 use rand::prelude::IndexedRandom;
 

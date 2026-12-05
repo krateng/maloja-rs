@@ -15,15 +15,16 @@ impl From<i64> for MalojaTimestamp {
     }
 }
 
-
 #[cfg(feature = "chrono")]
 mod chrono_impls {
     use super::MalojaTimestamp;
-    use chrono::{DateTime, Utc};
     use chrono::format::ParseErrorKind;
+    use chrono::{DateTime, Utc};
 
     impl From<DateTime<Utc>> for MalojaTimestamp {
-        fn from(dt: DateTime<Utc>) -> Self { MalojaTimestamp(dt.timestamp()) }
+        fn from(dt: DateTime<Utc>) -> Self {
+            MalojaTimestamp(dt.timestamp())
+        }
     }
 
     impl TryFrom<MalojaTimestamp> for DateTime<Utc> {
