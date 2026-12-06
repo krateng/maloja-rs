@@ -3,7 +3,7 @@ use super::{
     TrackArtistRelation,
 };
 use crate::database::errors::MalojaError;
-use crate::database::normalize_for_unique;
+use crate::database::normalize::normalize_for_unique;
 use sea_orm::Set;
 use sea_orm::entity::prelude::*;
 use serde::{Deserialize, Serialize};

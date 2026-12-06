@@ -1,5 +1,5 @@
 use crate::database::errors::MalojaError;
-use crate::database::normalize_for_search;
+use crate::database::normalize::normalize_for_search;
 use crate::database::repository::MalojaDB;
 use crate::entity::{
     Album, AlbumColumn, AlbumRead, Artist, ArtistColumn, ArtistRead, Track, TrackColumn, TrackRead,

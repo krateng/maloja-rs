@@ -5,7 +5,7 @@ use crate::database::repository::auth::auth_check::{AttributedScrobblePermit, Sc
 use crate::database::transform::writes_to_models::{
     album_write_to_model, artist_write_to_model, scrobble_write_to_model, track_write_to_model,
 };
-use crate::database::{mark_db_write, normalize_for_unique};
+use crate::database::mark_db_write;
 use crate::entity::album::UniqueAlbum;
 use crate::entity::artist::UniqueArtist;
 use crate::entity::track::UniqueTrack;

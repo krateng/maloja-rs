@@ -1,4 +1,4 @@
-use crate::database::{normalize_for_search, normalize_for_unique};
+use crate::database::normalize::{normalize_for_search, normalize_for_unique};
 use crate::entity::{
     AlbumActiveModel, AlbumWrite, ArtistActiveModel, ArtistWrite, ScrobbleActiveModel,
     ScrobbleWrite, TrackActiveModel, TrackWrite,

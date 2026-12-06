@@ -3,6 +3,7 @@ pub mod import;
 pub mod repository;
 mod transform;
 pub mod views;
+pub mod normalize;
 
 use crate::configuration::app_state::{AppState, ApplicationFolders};
 use crate::database::errors::MalojaError;
@@ -13,13 +14,11 @@ use crate::entity::{
     track::Entity as Track, track_artist::Entity as TrackArtist,
 };
 use import::import;
-use itertools::Itertools;
 use sea_orm::{
     ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, DbConn, EntityTrait,
     IntoActiveModel, Schema, Set, Statement, Update,
 };
 use std::path::PathBuf;
-use unicode_normalization::UnicodeNormalization;
 
 fn get_database_path(folders: &ApplicationFolders) -> PathBuf {
     folders.data.join("maloja.sqlite")
@@ -128,42 +127,3 @@ async fn update_normalizations(db: &MalojaDB) -> Result<bool, MalojaError> {
     }
 }
 
-const NORMALIZATION_VERSION: u32 = 2;
-
-/// Shared function to normalize titles and names for the purpose of duplication detection
-pub fn normalize_for_unique(input: &str) -> String {
-    input.nfkc()
-        .flat_map(char::to_lowercase)
-        .nfkc()
-        .map(|c| match c {
-            '’' | 'ʼ' | '‘' | '`' | '´' => '\'',
-            '‐' | '‑' | '‒' | '–' | '—' | '−' => '-',
-            c => c,
-        })
-        .collect::<String>()
-        .split_whitespace()
-        .join(" ")
-}
-pub fn normalize_for_search(input: &str) -> String {
-    input
-        .nfd()
-        .flat_map(char::to_lowercase)
-        .nfd()
-        .filter_map(|c| {
-            match c {
-                c if c.is_alphanumeric() || c.is_whitespace() => Some(c),
-                // - and _ are separators. if i search for tang, wu-tan clan should be up
-                // there
-                '-' | '_' => Some(' '),
-                // ( ) and stuff doesnt count as word separator for sorting
-                // if its together like (G)I-DLE its kinda not a word and searching i-dle should
-                // not rank it higher than any other appearance of idle
-                // ok this is a bad example due to the rename but you get the point
-                // same for /, 'da' does not rank K/DA ahead of badabingbadaboom or whatever
-                _ => None,
-            }
-        })
-        .collect::<String>()
-        .split_whitespace()
-        .join(" ")
-}
