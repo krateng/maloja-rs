@@ -128,14 +128,27 @@ async fn update_normalizations(db: &MalojaDB) -> Result<bool, MalojaError> {
     }
 }
 
+const NORMALIZATION_VERSION: u32 = 2;
+
 /// Shared function to normalize titles and names for the purpose of duplication detection
 pub fn normalize_for_unique(input: &str) -> String {
-    input.to_lowercase().replace("_", "-").replace(" ", "-")
+    input.nfkc()
+        .flat_map(char::to_lowercase)
+        .nfkc()
+        .map(|c| match c {
+            '’' | 'ʼ' | '‘' | '`' | '´' => '\'',
+            '‐' | '‑' | '‒' | '–' | '—' | '−' => '-',
+            c => c,
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .join(" ")
 }
 pub fn normalize_for_search(input: &str) -> String {
     input
         .nfd()
         .flat_map(char::to_lowercase)
+        .nfd()
         .filter_map(|c| {
             match c {
                 c if c.is_alphanumeric() || c.is_whitespace() => Some(c),
