@@ -1,0 +1,60 @@
+{% extends "abstracts/base.html" %}
+
+{% import "macros/entities.askama" as entities %}
+
+{% block title %}Search - Maloja{% endblock title %}
+{% block mainclass %}{% endblock mainclass %}
+
+{% block heading %}Search{% endblock heading %}
+
+{% block top_info %}
+<form action="/search" method="get">
+    <label for="search-input-top" style="display: none;">Search:</label>
+    <input
+        type="text" id="search-input-top" placeholder="Search for an album, artist or track..."
+        name="query" style="width: 300px;" {% if let Some(query) = query %}value="{{ query }}" {% endif %}
+    />
+</form>
+{% endblock top_info %}
+
+{% block body_sections %}
+
+{% if query.is_some() %}
+
+<section>
+    <h2>Artists</h2>
+    <table class="entity_table">
+        {% for result in results_artists %}
+        <tr>
+            {{ entities::artist_cell(result.clone()) }}
+        </tr>
+        {% endfor %}
+    </table>
+</section>
+
+<section>
+    <h2>Tracks</h2>
+    <table class="entity_table">
+        {% for result in results_tracks %}
+        <tr>
+            {{ entities::track_cell(result.clone()) }}
+        </tr>
+        {% endfor %}
+    </table>
+</section>
+
+<section>
+    <h2>Albums</h2>
+    <table class="entity_table">
+
+        {% for result in results_albums %}
+        <tr>
+            {{ entities::album_cell(result.clone()) }}
+        </tr>
+        {% endfor %}
+    </table>
+</section>
+
+{% endif %}
+
+{% endblock body_sections %}

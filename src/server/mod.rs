@@ -43,6 +43,7 @@ pub async fn create_app(state: &AppState) -> Router<AppState> {
         .route("/pulse", get(pulse))
         .route("/performance", get(performance))
         .route("/scrobbles", get(scrobbles))
+        .route("/search", get(search))
         .route("/login", get(web_auth::login).post(web_auth::post_login));
 
     let secure = Router::new()

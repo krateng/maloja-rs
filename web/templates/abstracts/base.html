@@ -76,17 +76,17 @@
             <a href="/"><img style="display:block;" src="/logo.png" alt="Maloja Logo"/></a>
           </div>
           <div id="right-side">
-            <span>
-				<label for="searchinput" style="display: none;">Search</label>
-				<input type="text" id="searchinput" placeholder="Search for an album, artist or track..." style="width: 300px;" />
-			</span>
+            <form action="/search" method="get">
+                <label for="search-input" style="display: none;">Search</label>
+                <input type="text" id="search-input" placeholder="Search for an album, artist or track..." name="query" style="width: 300px;" />
+            </form>
           </div>
 
 
 
 		</footer>
-
-		<div id="searchresultwrap" class="hide" style="display: none;"> <!-- TODO -->
+        <!-- TODO: optional js search as well?
+		<div id="searchresultwrap" class="hide" style="display: none;">
 			<div class="searchresults">
 				<span>Artists</span>
 				<table class="searchresults_artists" id="searchresults_artists">
@@ -101,6 +101,7 @@
 				</table>
 			</div>
 		</div>
+		-->
 
 		<div id="icon_bar">
 			{% block icon_bar %}{% endblock icon_bar %}
