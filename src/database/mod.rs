@@ -6,13 +6,20 @@ pub mod views;
 
 use crate::configuration::app_state::{AppState, ApplicationFolders};
 use crate::database::errors::MalojaError;
-use crate::entity::{album::Entity as Album, album_artist::Entity as AlbumArtist, artist::Entity as Artist, scrobble::Entity as Scrobble, track::Entity as Track, track_artist::Entity as TrackArtist, Artwork, Client, Login, Version, MetaKey};
-use import::import;
-use sea_orm::{ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, DbConn, EntityTrait, IntoActiveModel, Schema, Set, Statement, Update};
-use std::path::PathBuf;
-use itertools::Itertools;
-use unicode_normalization::UnicodeNormalization;
 use crate::database::repository::MalojaDB;
+use crate::entity::{
+    Artwork, Client, Login, MetaKey, Version, album::Entity as Album,
+    album_artist::Entity as AlbumArtist, artist::Entity as Artist, scrobble::Entity as Scrobble,
+    track::Entity as Track, track_artist::Entity as TrackArtist,
+};
+use import::import;
+use itertools::Itertools;
+use sea_orm::{
+    ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, DbConn, EntityTrait,
+    IntoActiveModel, Schema, Set, Statement, Update,
+};
+use std::path::PathBuf;
+use unicode_normalization::UnicodeNormalization;
 
 fn get_database_path(folders: &ApplicationFolders) -> PathBuf {
     folders.data.join("maloja.sqlite")
@@ -116,20 +123,18 @@ async fn update_normalizations(db: &MalojaDB) -> Result<bool, MalojaError> {
     if db.meta_key_outdated(MetaKey::NormalizationVersion).await? {
         let _updated = db.normalize_entities().await?;
         Ok(true)
-    }
-    else {
+    } else {
         Ok(false)
     }
 }
 
 /// Shared function to normalize titles and names for the purpose of duplication detection
 pub fn normalize_for_unique(input: &str) -> String {
-    input.to_lowercase()
-        .replace("_", "-")
-        .replace(" ", "-")
+    input.to_lowercase().replace("_", "-").replace(" ", "-")
 }
 pub fn normalize_for_search(input: &str) -> String {
-    input.nfd()
+    input
+        .nfd()
         .flat_map(char::to_lowercase)
         .filter_map(|c| {
             match c {

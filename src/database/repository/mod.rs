@@ -4,12 +4,12 @@ mod helpers;
 pub mod history;
 pub mod info;
 pub mod media;
+pub mod meta;
+pub mod normalize;
 pub mod resolve;
 pub mod scrobbles;
+pub mod search;
 pub mod stats;
-mod meta;
-mod normalize;
-mod search;
 
 use crate::configuration::app_state::ApplicationFolders;
 use crate::database::connect;

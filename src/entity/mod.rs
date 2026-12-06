@@ -58,7 +58,7 @@ pub use meta::{
     version::{
         ActiveModel as VersionActiveModel, Column as VersionColumn, Entity as Version,
         Model as VersionModel,
-    }
+    },
 };
 
 use album_artist::Relation as AlbumArtistRelation;

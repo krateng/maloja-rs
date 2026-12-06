@@ -10,7 +10,10 @@ use crate::entity::track::TrackRead;
 use crate::server::notifications::Toast;
 use crate::server::web_auth::Viewer;
 use crate::timeranges::{ALL_TIME, RangeType, ValidTimeRange};
-use crate::uri::{EntityLimit, MalojaQuery, PathEntity, QueryLimitAlbum, QueryLimitArtist, QueryLimitTrack, QuerySearch, QueryTimerange, QueryTimesteps};
+use crate::uri::{
+    EntityLimit, MalojaQuery, PathEntity, QueryLimitAlbum, QueryLimitArtist, QueryLimitTrack,
+    QuerySearch, QueryTimerange, QueryTimesteps,
+};
 use askama::Template;
 use axum::Extension;
 use axum::extract::{Path, Query, State};
@@ -413,28 +416,23 @@ pub async fn search(
     Query(params_search): Query<QuerySearch>,
 ) -> Response {
     let p = match params_search.query {
-        Some(query) if !query.is_empty() => {
-            SearchPage {
-                config: state.config,
-                query: Some(query.clone()),
-                results_artists: state.db.search_artists(&query).await.unwrap(),
-                results_albums: state.db.search_albums(&query).await.unwrap(),
-                results_tracks: state.db.search_tracks(&query).await.unwrap(),
-                shared_page: Default::default(),
-            }
-        }
-        _ => {
-            SearchPage {
-                config: state.config,
-                query: None,
-                results_artists: vec![],
-                results_albums: vec![],
-                results_tracks: vec![],
-                shared_page: Default::default(),
-            }
-        }
+        Some(query) if !query.is_empty() => SearchPage {
+            config: state.config,
+            query: Some(query.clone()),
+            results_artists: state.db.search_artists(&query).await.unwrap(),
+            results_albums: state.db.search_albums(&query).await.unwrap(),
+            results_tracks: state.db.search_tracks(&query).await.unwrap(),
+            shared_page: Default::default(),
+        },
+        _ => SearchPage {
+            config: state.config,
+            query: None,
+            results_artists: vec![],
+            results_albums: vec![],
+            results_tracks: vec![],
+            shared_page: Default::default(),
+        },
     };
 
     Html(p.render().unwrap()).into_response()
-
 }

@@ -214,7 +214,6 @@ pub struct PathEntity {
     pub id: u32,
 }
 
-
 // just for search
 #[derive(Deserialize, Serialize, IntoParams, Debug)]
 #[into_params(parameter_in=Query)]

@@ -437,7 +437,10 @@ impl BaseTimeRange {
             BaseTimeRange::Day { date } => {
                 (*date, date.checked_add_days(Days::new(1)).expect(&OUT_OF_RANGE_PANIC))
             }
-            BaseTimeRange::Week { week } => (week.first_day(), week.last_day().checked_add_days(Days::new(1)).expect(&OUT_OF_RANGE_PANIC)),
+            BaseTimeRange::Week { week } => (
+                week.first_day(),
+                week.last_day().checked_add_days(Days::new(1)).expect(&OUT_OF_RANGE_PANIC),
+            ),
             BaseTimeRange::Month { year, month } => {
                 let first_day = Date::from_ymd_opt(*year as i32, month.number_from_month(), 1)
                     .expect(&OUT_OF_RANGE_PANIC);

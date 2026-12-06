@@ -1,9 +1,9 @@
+use crate::database::errors::MalojaError;
+use crate::database::repository::MalojaDB;
+use crate::database::{normalize_for_search, normalize_for_unique};
+use crate::entity::{Album, Artist, MetaKey, Track};
 use log::info;
 use sea_orm::{EntityTrait, IntoActiveModel, Set, TransactionTrait};
-use crate::database::errors::MalojaError;
-use crate::database::{normalize_for_search, normalize_for_unique};
-use crate::database::repository::MalojaDB;
-use crate::entity::{Album, Artist, MetaKey, Track};
 
 impl MalojaDB {
     pub async fn normalize_entities(&self) -> Result<u32, MalojaError> {
