@@ -87,7 +87,10 @@ pub async fn create_app(state: &AppState) -> Router<AppState> {
         .add(CspDirectiveType::StyleSource, vec![CspValue::UnsafeInline, CspValue::SelfSite])
         .add(CspDirectiveType::StyleSourceAttr, vec![CspValue::UnsafeInline, CspValue::SelfSite])
         // add image domains once image fetch is set up
-        .add(CspDirectiveType::ImgSrc, vec![CspValue::SelfSite])
+        .add(CspDirectiveType::ImgSrc, vec![
+            CspValue::SelfSite,
+            //CspValue::Host { value: "https://img.shields.io".to_string() }
+        ])
         .add(CspDirectiveType::ObjectSrc, vec![CspValue::None])
         .add(CspDirectiveType::BaseUri, vec![CspValue::None])
         .finish();
@@ -115,7 +118,13 @@ async fn static_handler(uri: Uri) -> Response {
     match StaticFiles::get(path) {
         Some(f) => {
             let mime = f.metadata.mimetype().to_owned();
-            ([(header::CONTENT_TYPE, mime)], f.data).into_response()
+            let mut response = f.data.into_response();
+            let headers = response.headers_mut();
+            headers
+                .append(header::CONTENT_TYPE, HeaderValue::from_str(&mime).unwrap());
+            headers
+                .append(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=7200"));
+            response
         }
         None => {
             // we could use simple .html append or smth but this is meant
@@ -126,7 +135,13 @@ async fn static_handler(uri: Uri) -> Response {
             };
             if let Some(f) = embedded {
                 let mime = f.metadata.mimetype().to_owned();
-                ([(header::CONTENT_TYPE, mime)], f.data).into_response()
+                let mut response = f.data.into_response();
+                let headers = response.headers_mut();
+                headers
+                    .append(header::CONTENT_TYPE, HeaderValue::from_str(&mime).unwrap());
+                headers
+                    .append(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=7200"));
+                response
             } else {
                 StatusCode::NOT_FOUND.into_response()
             }
