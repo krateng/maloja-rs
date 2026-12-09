@@ -322,8 +322,11 @@ main section#top_info #top_image_form {
     position: relative;
 }
 main section#top_info #top_image_form input[type=file] {
-    position: absolute; inset: 0;
-    opacity: 0;
+    display: none;
+}
+
+main section#top_info #top_image_form label {
+    display: block;
     cursor: pointer;
 }
 main section#top_info #top_textblock {
