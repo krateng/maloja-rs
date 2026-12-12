@@ -1,7 +1,9 @@
 use std::collections::HashMap;
+use tokio::time::{sleep_until, Duration, Instant};
 use log::debug;
 use reqwest::Url;
 use sea_orm::prelude::async_trait::async_trait;
+use tokio::sync::{Mutex, RwLock};
 use crate::AppState;
 use crate::database::errors::MalojaError;
 use crate::entity::EntityWithArtwork;
@@ -61,3 +63,43 @@ pub async fn get_track_artwork_fetchers(state: &AppState) -> Result<HashMap<u32,
     Ok(handlers_track)
 }
 
+
+struct RateLimit {
+    wait: Duration,
+    next_slot: Mutex<Instant>,
+}
+
+impl RateLimit {
+    pub fn new(wait: Duration) -> Self {
+        Self {
+            wait,
+            next_slot: Mutex::new(Instant::now()),
+        }
+    }
+
+    pub async fn wait(&self) {
+        let mut next = self.next_slot.lock().await;
+        let my_slot = next.max(Instant::now());
+        *next = my_slot + self.wait;
+        drop(next);
+        sleep_until(my_slot).await;
+    }
+}
+
+pub struct ThirdPartyRateLimiter(RwLock<HashMap<u32, RateLimit>>);
+
+impl ThirdPartyRateLimiter {
+    pub fn new() -> Self {
+        Self(RwLock::new(HashMap::new()))
+    }
+
+    pub async fn set(&self, provider_id: u32, rate_limit: Duration) {
+        self.0.write().await.insert(provider_id, RateLimit::new(rate_limit));
+    }
+
+    pub async fn wait(&self, provider_id: u32) {
+        if let Some(limit) = self.0.read().await.get(&provider_id) {
+            limit.wait().await;
+        }
+    }
+}

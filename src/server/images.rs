@@ -11,6 +11,7 @@ use axum::extract::{Multipart, Path, Request, State};
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum_extra::headers::HeaderValue;
+use reqwest::header::HeaderName;
 use tower::ServiceExt;
 use tower_http::services::ServeFile;
 
@@ -56,18 +57,19 @@ pub async fn serve_media(
             // for now, only proxying is allowed
             // later maybe allow redirect and enable headers
             //Redirect::permanent(url.as_ref()).into_response()
-            let upstream = state.client.get(url).send().await.map_err(|_| StatusCode::BAD_GATEWAY).unwrap();
+            let upstream = state.client.get(url.clone()).send().await.map_err(|_| StatusCode::BAD_GATEWAY).unwrap();
             let mut response = Response::builder().status(upstream.status());
             for name in [header::CONTENT_TYPE, header::CONTENT_LENGTH, header::ETAG] {
                 if let Some(v) = upstream.headers().get(&name) {
                     response = response.header(name, v);
                 }
             }
+            response = response.header(HeaderName::from_static("x-image-original-url"), url.to_string());
             response = response.header(header::CACHE_CONTROL, "max-age=31536000");
             response.body(Body::from_stream(upstream.bytes_stream()))
                 .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR).unwrap()
         }
-        ImageResult::RemoteCached(file_id, _) => {
+        ImageResult::RemoteCached(file_id, url) => {
             let filename = file_id.to_filename();
             let path = state.folders.get_subfolders().cached_images.join(filename);
             let mut response =
@@ -76,6 +78,10 @@ pub async fn serve_media(
             response.headers_mut().insert(
                 header::CACHE_CONTROL,
                 HeaderValue::from_static("public, max-age=31536000, immutable"),
+            );
+            response.headers_mut().insert(
+                HeaderName::from_static("x-image-original-url"),
+                HeaderValue::from_str(url.as_ref()).expect("What"),
             );
             response
         }

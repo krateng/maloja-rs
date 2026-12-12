@@ -16,6 +16,8 @@ pub struct Model {
     pub id: u32,
 
     pub api_kind: ThirdPartyApiKind,
+    #[sea_orm(default_value = 0)]
+    pub seconds_per_request: u32,
 
     pub url: String,
     pub api_key: Option<String>,
@@ -58,6 +60,7 @@ pub fn default_thirdparties() -> Vec<ActiveModel> {
         ActiveModel {
             id: Set(99),
             api_kind: Set(ThirdPartyApiKind::MusicBrainzWS),
+            seconds_per_request: Set(2),
             url: Set("https://musicbrainz.org/ws/2/".to_string()),
             api_key: NotSet,
             active_metadata: NotSet,
@@ -65,6 +68,7 @@ pub fn default_thirdparties() -> Vec<ActiveModel> {
         ActiveModel {
             id: Set(98),
             api_kind: Set(ThirdPartyApiKind::AudioDB),
+            seconds_per_request: Set(2),
             url: Set("https://www.theaudiodb.com/api/v1/".to_string()),
             api_key: Set(Some("123".to_string())),
             active_metadata: NotSet,
@@ -74,6 +78,7 @@ pub fn default_thirdparties() -> Vec<ActiveModel> {
         ActiveModel {
             id: Set(1),
             api_kind: Set(ThirdPartyApiKind::Local),
+            seconds_per_request: Set(0),
             url: Set("".to_string()),
             api_key: Set(None),
             active_metadata: Set(true),

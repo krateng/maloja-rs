@@ -22,10 +22,12 @@ pub struct ImageFetchJob {
 impl ImageFetchJob {
     async fn run(&self, state: &AppState) -> Result<(), MalojaError> {
         debug!("Starting new fetch job for {} {} on {}", self.entity_kind, self.entity_id, self.source_id);
-        let Some(handler) = state.db.get_thirdparty_server(self.source_id, &state.client).await? else {
+        // get handler, also update rate limit since were already going to the DB
+        let Some(handler) = state.db.get_thirdparty_server(self.source_id, &state.client, Some(&state.rate_limiter)).await? else {
             warn!("ThirdParty {} was misconfigured!", self.source_id);
             return Ok(())
         };
+        state.rate_limiter.wait(self.source_id).await;
         match self.entity_kind {
             EntityWithArtworkVariant::Artist => {
                 let handler = handler.as_artist_artwork_fetcher().expect("We queued a weird job");
@@ -94,7 +96,7 @@ impl Drop for FinishGuard {
     }
 }
 
-const MAX_THREADS: usize = 4;
+const MAX_THREADS: usize = 8;
 const QUEUE_SIZE: usize = 128;
 
 pub fn setup(state: &AppState) -> (JoinHandle<()>, JobQueue, CancellationToken) {

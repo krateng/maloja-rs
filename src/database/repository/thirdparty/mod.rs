@@ -1,4 +1,6 @@
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::time::Duration;
 use itertools::Itertools;
 use log::debug;
 use reqwest::Client;
@@ -6,7 +8,7 @@ use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryTrait, TransactionTrai
 use crate::database::errors::MalojaError;
 use crate::database::repository::MalojaDB;
 use crate::entity::{default_thirdparties, ThirdParty, ThirdPartyApiKind, ThirdPartyColumn};
-use crate::third_party::{CanFetchArtistArtwork, LoadedThirdParty};
+use crate::third_party::{CanFetchArtistArtwork, LoadedThirdParty, ThirdPartyRateLimiter};
 
 impl MalojaDB {
 
@@ -26,9 +28,16 @@ impl MalojaDB {
         Ok(valid)
     }
     
-    pub async fn get_thirdparty_server(&self, id: u32, client: &Client) -> Result<Option<Box<dyn LoadedThirdParty>>, MalojaError> {
+    // super ugly but ok: we can optionally pass the rate limiter in here to also update it with the loaded info
+    pub async fn get_thirdparty_server(&self, id: u32, client: &Client, limiter: Option<&ThirdPartyRateLimiter>) -> Result<Option<Box<dyn LoadedThirdParty>>, MalojaError> {
         let server = ThirdParty::find_by_id(id)
             .one(&self.connection).await?;
+        
+        if let Some(limiter) = limiter
+            && let Some(server) = &server
+            && server.seconds_per_request != 0 { 
+                limiter.set(server.id, Duration::from_secs(server.seconds_per_request as u64)).await;
+        }
         
         let valid = server.and_then(|m| m.init_handler(client));
         Ok(valid)

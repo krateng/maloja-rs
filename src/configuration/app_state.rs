@@ -8,8 +8,9 @@ use std::path::PathBuf;
 use std::{env, fs};
 use std::sync::Arc;
 use reqwest::Client;
+use tokio::sync::Mutex;
 use crate::images_worker::JobQueue;
-use crate::third_party::LoadedThirdParty;
+use crate::third_party::{LoadedThirdParty, ThirdPartyRateLimiter};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -20,6 +21,7 @@ pub struct AppState {
     //pub third_party: Vec<Arc<dyn LoadedThirdParty>>,
     pub client: Client,
     pub queue: Option<JobQueue>,
+    pub rate_limiter: Arc<ThirdPartyRateLimiter>,
 }
 
 #[derive(Clone)]
@@ -95,6 +97,13 @@ impl AppState {
         let client = Client::builder()
             .user_agent(crate::third_party::USER_AGENT)
             .build().expect("What");
-        Ok(AppState { folders: af, config: Arc::new(mc), db, client, queue: None })
+        Ok(AppState {
+            folders: af,
+            config: Arc::new(mc),
+            db,
+            client,
+            queue: None,
+            rate_limiter: Arc::new(ThirdPartyRateLimiter::new())
+        })
     }
 }
