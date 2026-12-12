@@ -19,9 +19,9 @@ pub(crate) async fn common() -> AppState {
         logs: create_sandbox().path().to_owned(),
     };
 
-    let state = AppState::new(Some(folders)).await.unwrap();
+    let mut state = AppState::new(Some(folders)).await.unwrap();
 
-    setup(true, &state).await.unwrap();
+    setup(true, &mut state).await.unwrap();
 
     state
 }

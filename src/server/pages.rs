@@ -19,6 +19,7 @@ use axum::Extension;
 use axum::extract::{Path, Query, State};
 use axum::response::{Html, IntoResponse, Response};
 use std::default::Default;
+use std::sync::Arc;
 
 const RANGE_TYPES: [RangeType; 4] =
     [RangeType::Year, RangeType::Month, RangeType::Week, RangeType::Day];
@@ -54,7 +55,7 @@ pub struct SharedPage {
 #[derive(Template)]
 #[template(path = "info_artist.html")]
 struct ArtistPage {
-    config: MalojaConfig,
+    config: Arc<MalojaConfig>,
     artist: ArtistRead,
     entity_limit: EntityLimit, // we always pass this wrapper to all pages for potential includes
     track_charts: Vec<ChartsEntry<TrackRead>>,
@@ -114,7 +115,7 @@ pub async fn info_artist(
 #[derive(Template)]
 #[template(path = "info_track.html")]
 struct TrackPage {
-    config: MalojaConfig,
+    config: Arc<MalojaConfig>,
     track: TrackRead,
     entity_limit: EntityLimit, // we always pass this wrapper to all pages for potential includes
     scrobbles: Vec<ScrobbleRead>,
@@ -164,7 +165,7 @@ pub async fn info_track(
 #[derive(Template)]
 #[template(path = "info_album.html")]
 struct AlbumPage {
-    config: MalojaConfig,
+    config: Arc<MalojaConfig>,
     album: AlbumRead,
     entity_limit: EntityLimit, // we always pass this wrapper to all pages for potential includes
     track_charts: Vec<ChartsEntry<TrackRead>>,
@@ -217,7 +218,7 @@ pub async fn info_album(
 #[derive(Template)]
 #[template(path = "pulse.html")]
 struct PulsePage {
-    config: MalojaConfig,
+    config: Arc<MalojaConfig>,
     pulse: Vec<PulseEntry>,
     timerange: ValidTimeRange,
     timestep: RangeType,
@@ -276,7 +277,7 @@ pub async fn pulse(
 #[derive(Template)]
 #[template(path = "performance.html")]
 struct PerformancePage {
-    config: MalojaConfig,
+    config: Arc<MalojaConfig>,
     performance: Vec<PerformanceEntry>,
     timerange: ValidTimeRange,
     timestep: RangeType,
@@ -335,7 +336,7 @@ pub async fn performance(
 #[derive(Template)]
 #[template(path = "scrobbles.html")]
 struct ScrobblesPage {
-    config: MalojaConfig,
+    config: Arc<MalojaConfig>,
     scrobbles: Vec<ScrobbleRead>,
     entity_limit: EntityLimit,
     timerange: ValidTimeRange,
@@ -387,7 +388,7 @@ pub async fn scrobbles(
 #[derive(Template)]
 #[template(path = "about.html")]
 struct AboutPage {
-    config: MalojaConfig,
+    config: Arc<MalojaConfig>,
     version: String,
     shared_page: SharedPage,
 }
@@ -404,7 +405,7 @@ pub async fn about(State(state): State<AppState>) -> Response {
 #[derive(Template)]
 #[template(path = "search.html")]
 struct SearchPage {
-    config: MalojaConfig,
+    config: Arc<MalojaConfig>,
     query: Option<String>,
     results_artists: Vec<ArtistRead>,
     results_albums: Vec<AlbumRead>,

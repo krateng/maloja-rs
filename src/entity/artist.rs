@@ -1,7 +1,4 @@
-use super::{
-    Album, AlbumArtistRelation, ArtworkActiveModel, ArtworkColumn, EntityWithArtwork, Track,
-    TrackArtistRelation,
-};
+use super::{Album, AlbumArtistRelation, ArtworkActiveModel, ArtworkColumn, EntityWithArtwork, EntityWithArtworkVariant, Track, TrackArtistRelation};
 use crate::database::errors::MalojaError;
 use crate::database::normalize::normalize_for_unique;
 use sea_orm::Set;
@@ -69,9 +66,8 @@ impl Related<Album> for Entity {
 impl EntityWithArtwork for Entity {
     const ARTWORK_COLUMN: ArtworkColumn = ArtworkColumn::ArtistId;
     const INFO_URL: &str = "/artist/";
-    const ARTWORK_ACTIVE_MODEL_CLAIMER: fn(ArtworkActiveModel, u32) -> ArtworkActiveModel =
-        |m, x| ArtworkActiveModel { artist_id: Set(Some(x)), ..m };
     const PLACEHOLDER_PATH: &str = "/placeholder/artist.svg";
+    const VARIANT: EntityWithArtworkVariant = EntityWithArtworkVariant::Artist;
 }
 
 impl ActiveModelBehavior for ActiveModel {}

@@ -2,6 +2,7 @@ use image::ImageError;
 use serde::Serialize;
 use std::path::PathBuf;
 use strum::{Display, EnumString};
+use url::Url;
 
 #[derive(Debug, Serialize, Clone, EnumString, Display)]
 pub enum MalojaError {
@@ -37,6 +38,10 @@ pub enum MalojaError {
     PermissionError { message: String },
     /// Invalid Password
     PasswordError,
+    /// Third party server with missing configuration
+    ThirdPartyConfigError { missing_fields: Vec<String> },
+    /// Error when interacting with third party server
+    ThirdPartyUpstreamError { message: String, url: Option<Url> },
 }
 
 impl std::error::Error for MalojaError {}
@@ -62,6 +67,12 @@ impl From<serde_json::Error> for MalojaError {
 impl From<axum::extract::multipart::MultipartError> for MalojaError {
     fn from(e: axum::extract::multipart::MultipartError) -> Self {
         MalojaError::ParseError { message: e.to_string() }
+    }
+}
+
+impl From<reqwest::Error> for MalojaError {
+    fn from(e: reqwest::Error) -> Self {
+        MalojaError::ThirdPartyUpstreamError { message: e.to_string(), url: e.url().cloned() }
     }
 }
 

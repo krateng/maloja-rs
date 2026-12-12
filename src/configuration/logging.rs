@@ -3,6 +3,7 @@ use chrono::Utc;
 use colored::{ColoredString, Colorize};
 use fern;
 use std::path::PathBuf;
+use log::LevelFilter;
 
 fn get_logfile_path(folders: &ApplicationFolders) -> PathBuf {
     folders.logs.join("maloja.log")
@@ -32,6 +33,10 @@ pub fn setup_logger(state: &AppState) -> Result<(), fern::InitError> {
             ))
         })
         .level(filter_level)
+        .level_for("h2", LevelFilter::Warn)
+        .level_for("hyper", LevelFilter::Warn)
+        .level_for("hyper_util", LevelFilter::Warn)
+        .level_for("reqwest", LevelFilter::Warn)
         .chain(std::io::stdout())
         .chain(logfile)
         .apply()?;

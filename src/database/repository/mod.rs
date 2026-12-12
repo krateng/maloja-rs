@@ -10,6 +10,7 @@ pub mod resolve;
 pub mod scrobbles;
 pub mod search;
 pub mod stats;
+mod thirdparty;
 
 use crate::configuration::app_state::ApplicationFolders;
 use crate::database::connect;

@@ -17,12 +17,13 @@ pub struct MalojaConfig {
     /// Port to listen on
     #[config(default = 42010)]
     pub port: u16,
-    /// How many hours until third party providers are asked again for new images of artists, tracks or albums
-    #[config(default = 1000)]
-    pub image_cache_expire_positive: u16,
     /// How many hours until image fetch for entities without an image is attempted again
     #[config(default = 500)]
     pub image_cache_expire_negative: u16,
+    /// Whether to store local copies of remote images to serve them quicker and avoid hammering
+    /// third party APIs with requests
+    #[config(default = true)]
+    pub cache_remote_images: bool,
     /// How many scrobbles a track needs in order to be considered Diamond status
     #[config(default = 1000)]
     pub scrobbles_track_diamond: u16,

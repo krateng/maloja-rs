@@ -10,6 +10,7 @@ edition = "2024"
 maloja-dto = { path = "crates/maloja-dto", version = "0.1.0", features = ["chrono", "utoipa"] }
 # proc
 tokio = { version = "1.40.0", features = ["rt", "rt-multi-thread", "macros", "signal"] }
+tokio-util = {  version = "0.7.13" }
 # logging
 log = {  version = "0.4.22" }
 fern = { version = "0.7.1" }
@@ -19,6 +20,7 @@ serde_json = {  version = "1.0.134" }
 serde-inline-default = { version = "1.0.3" }
 serde_urlencoded = {  version = "0.7.1" }
 serde_with = {  version = "3.25.0" }
+url = { version = "2.5.9", features = ["serde"] }
 # technical
 regex = { version = "1.11.1" }
 itertools = {  version = "0.15.0" }
@@ -40,7 +42,7 @@ form_urlencoded = { version = "1.2.2" }
 # web rendering
 askama = { version = "0.16.1" }
 # outgoing network
-reqwest = { version = "0.13.5", features = ["json"] }
+reqwest = { version = "0.13.5", features = ["json", "query", "stream"] }
 # db
 sea-orm = { version = "2.0.4", features = [
     "sqlx-sqlite", "runtime-tokio-rustls", "macros", "sqlite-use-returning-for-3_35", "with-uuid"

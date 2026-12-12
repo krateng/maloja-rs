@@ -1,13 +1,14 @@
-use crate::AppState;
+use crate::{third_party, AppState};
 use crate::database::errors::MalojaError;
 use crate::database::repository::auth::auth_check::Authorization;
 use crate::database::repository::media::ImageResult;
-use crate::entity::EntityWithArtwork;
+use crate::entity::{EntityWithArtwork, EntityWithArtworkVariant};
 use crate::uri::PathEntity;
+use crate::images as image_handler;
 use axum::Extension;
 use axum::body::{Body, Bytes};
 use axum::extract::{Multipart, Path, Request, State};
-use axum::http::header;
+use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum_extra::headers::HeaderValue;
 use tower::ServiceExt;
@@ -20,7 +21,7 @@ pub async fn serve_media_for_entity<T: EntityWithArtwork>(
     Path(params_path): Path<PathEntity>,
 ) -> Response {
     let entity_id = params_path.id;
-    let artwork_id = state.db.get_artwork_for_entity::<T>(entity_id).await.unwrap();
+    let artwork_id = image_handler::get_artwork_for_entity::<T>(entity_id, &state).await.unwrap();
     if let Some(artwork_id) = artwork_id {
         let mut response = Redirect::temporary(&format!("/media/{}", artwork_id)).into_response();
         response.headers_mut().insert(
@@ -35,7 +36,7 @@ pub async fn serve_media_for_entity<T: EntityWithArtwork>(
         let mut response = Redirect::temporary(T::PLACEHOLDER_PATH).into_response();
         response
             .headers_mut()
-            .insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=3600"));
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=5"));
         response
     }
 }
@@ -50,13 +51,33 @@ pub async fn serve_media(
     let artwork_id = params_path.id;
     let artwork_result = state.db.resolve_artwork(artwork_id).await.unwrap();
     match artwork_result {
+        // ignore cache for now
         ImageResult::Remote(url) => {
-            // cache if desired? or leave that to the repo func
-            Redirect::permanent(url.as_ref()).into_response()
+            // for now, only proxying is allowed
+            // later maybe allow redirect and enable headers
+            //Redirect::permanent(url.as_ref()).into_response()
+            let upstream = state.client.get(url).send().await.map_err(|_| StatusCode::BAD_GATEWAY).unwrap();
+            let mut response = Response::builder().status(upstream.status());
+            for name in [header::CONTENT_TYPE, header::CONTENT_LENGTH, header::ETAG] {
+                if let Some(v) = upstream.headers().get(&name) {
+                    response = response.header(name, v);
+                }
+            }
+            response = response.header(header::CACHE_CONTROL, "max-age=31536000");
+            response.body(Body::from_stream(upstream.bytes_stream()))
+                .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR).unwrap()
         }
-        ImageResult::RemoteCached(file_id, url) => {
-            // ignore cache for now
-            Redirect::permanent(url.as_ref()).into_response()
+        ImageResult::RemoteCached(file_id, _) => {
+            let filename = file_id.to_filename();
+            let path = state.folders.get_subfolders().cached_images.join(filename);
+            let mut response =
+                ServeFile::new(path).oneshot(req).await.expect("TODO").map(Body::new);
+
+            response.headers_mut().insert(
+                header::CACHE_CONTROL,
+                HeaderValue::from_static("public, max-age=31536000, immutable"),
+            );
+            response
         }
         ImageResult::LocalImage(file_id) => {
             let filename = file_id.to_filename();
@@ -70,7 +91,9 @@ pub async fn serve_media(
             );
             response
         }
-        ImageResult::Placeholder => {
+        ImageResult::NonExistenceCached => {
+            // we shouldnt be here, this should never have been presented as a valid artwork item
+            // for any entity
             todo!()
         }
     }

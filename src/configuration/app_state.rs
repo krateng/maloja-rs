@@ -6,13 +6,20 @@ use log::warn;
 use std::fs::{OpenOptions, exists, remove_file};
 use std::path::PathBuf;
 use std::{env, fs};
+use std::sync::Arc;
+use reqwest::Client;
+use crate::images_worker::JobQueue;
+use crate::third_party::LoadedThirdParty;
 
 #[derive(Clone)]
 pub struct AppState {
     pub folders: ApplicationFolders,
-    pub config: MalojaConfig,
+    pub config: Arc<MalojaConfig>,
     //pub db_connection: DatabaseConnection,
     pub db: MalojaDB,
+    //pub third_party: Vec<Arc<dyn LoadedThirdParty>>,
+    pub client: Client,
+    pub queue: Option<JobQueue>,
 }
 
 #[derive(Clone)]
@@ -85,6 +92,9 @@ impl AppState {
             MalojaConfig::builder().load().unwrap()
         });
         let db = MalojaDB::new(&af).await?;
-        Ok(AppState { folders: af, config: mc, db: db })
+        let client = Client::builder()
+            .user_agent(crate::third_party::USER_AGENT)
+            .build().expect("What");
+        Ok(AppState { folders: af, config: Arc::new(mc), db, client, queue: None })
     }
 }

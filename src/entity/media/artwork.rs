@@ -2,7 +2,7 @@ use crate::entity::media::FileIdentifier;
 use sea_orm::entity::prelude::*;
 use sea_orm::{ActiveModelBehavior, DeriveEntityModel, DeriveRelation, EnumIter};
 use serde::Serialize;
-use crate::entity::{Album, Artist, Track};
+use crate::entity::{Album, Artist, ThirdParty, Track};
 
 #[derive(Eq, PartialEq, Hash, Debug, Clone, DeriveEntityModel, Serialize)]
 #[sea_orm(table_name = "media_artwork")]
@@ -10,21 +10,35 @@ pub struct Model {
     #[sea_orm(primary_key, auto_increment = true)]
     pub id: u32,
 
-    // make these unique? or allow multiple for fallback?
+    // 1 if local
+    #[sea_orm(unique_key = "artist_per source")]
+    #[sea_orm(unique_key = "album_per_source")]
+    #[sea_orm(unique_key = "track_per_source")]
+    pub source_id: u32,
+
+    #[sea_orm(unique_key = "artist_per source")]
     pub artist_id: Option<u32>,
+    #[sea_orm(unique_key = "album_per_source")]
     pub album_id: Option<u32>,
+    #[sea_orm(unique_key = "track_per_source")]
     pub track_id: Option<u32>,
 
-    // url and local_file -> cached
-    // url -> remote, not cached, cache if setting active
-    // local_file -> uploaded file, always serve
-    // neither -> should not happen, just discard
+    // local file: should always have local_file and no url
+    // other providers:
+    // url: none if negative result (does not exist)
+    // local_file: if cached
     pub url: Option<String>,
     pub local_file: Option<FileIdentifier>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
 pub enum Relation {
+    #[sea_orm(
+        belongs_to = "super::super::thirdparty::server::Entity",
+        from = "Column::SourceId",
+        to = "super::super::thirdparty::server::Column::Id",
+    )]
+    Source,
     #[sea_orm(
         belongs_to = "super::super::artist::Entity",
         from = "Column::ArtistId",
@@ -43,6 +57,11 @@ pub enum Relation {
         to = "super::super::track::Column::Id"
     )]
     Track
+}
+
+#[rustfmt::skip]
+impl Related<ThirdParty> for Entity {
+    fn to() -> RelationDef { Relation::Source.def() }
 }
 
 #[rustfmt::skip]

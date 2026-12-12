@@ -4,13 +4,13 @@
 		<section id="top_info">
 		    {% if shared_page.logged_in %}
 		    <form id="top_image_form" method="post" enctype="multipart/form-data" action="{% block media_upload_url %}{% endblock media_upload_url %}">
-		    <label for="top_image_form_image">
+		    <label for="top_image_form_image" title="Click to upload new artwork">
 		    {% endif %}
 			<img
 					src="{% block imageurl %}/logo.png{% endblock imageurl %}"
 					id="top_image"
 					class="{% block top_image_classes %}{% endblock top_image_classes %}"
-					alt="{% block imagealt %}Maloja Logo{% endblock imagealt %}"
+					alt="{% block imagealt %}{% endblock imagealt %}"
 			/>
 			{% if shared_page.logged_in %}
 			</label>

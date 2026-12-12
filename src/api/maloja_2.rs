@@ -22,6 +22,7 @@ use axum::routing::any;
 use axum_extra::TypedHeader;
 use axum_extra::headers::Authorization as AuthorizationHeader;
 use axum_extra::headers::authorization::Bearer;
+use itertools::Itertools;
 use maloja_dto::api::v2::get::{
     Album, Artist, ArtistContext, ChartsEntry as APIChartsEntry, Paginated,
     PerformanceEntry as APIPerformanceEntry, PulseEntry as APIPulseEntry, Scrobble,
@@ -182,6 +183,12 @@ impl IntoResponse for MalojaError {
                 StatusCode::BAD_REQUEST,
                 String::from("Passwords must be at least 12 characters"),
             ),
+            MalojaError::ThirdPartyConfigError { missing_fields } => {
+                create_response(&self, StatusCode::BAD_REQUEST, format!("Missing fields: {}", missing_fields.iter().join(", ")))
+            },
+            MalojaError::ThirdPartyUpstreamError { message, url } => {
+                create_response(&self, StatusCode::BAD_GATEWAY, message.clone())
+            }
         }
     }
 }

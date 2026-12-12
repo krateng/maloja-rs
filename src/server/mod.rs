@@ -86,10 +86,12 @@ pub async fn create_app(state: &AppState) -> Router<AppState> {
         // maybe move all styles out at some point?
         .add(CspDirectiveType::StyleSource, vec![CspValue::UnsafeInline, CspValue::SelfSite])
         .add(CspDirectiveType::StyleSourceAttr, vec![CspValue::UnsafeInline, CspValue::SelfSite])
-        // add image domains once image fetch is set up
         .add(CspDirectiveType::ImgSrc, vec![
             CspValue::SelfSite,
             //CspValue::Host { value: "https://img.shields.io".to_string() }
+            //CspValue::Host { value: "https://coverartarchive.org".to_string() },
+            //CspValue::Host { value: "https://archive.org".to_string() },
+            //CspValue::Host { value: "https://*.archive.org".to_string() }
         ])
         .add(CspDirectiveType::ObjectSrc, vec![CspValue::None])
         .add(CspDirectiveType::BaseUri, vec![CspValue::None])

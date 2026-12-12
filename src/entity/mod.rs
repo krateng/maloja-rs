@@ -9,7 +9,9 @@ pub mod track_artist;
 mod auth;
 mod media;
 mod meta;
+mod thirdparty;
 
+use strum::Display;
 pub use album::{
     ActiveModel as AlbumActiveModel, AlbumRead, AlbumWrite, Column as AlbumColumn, Entity as Album,
     Model as AlbumModel,
@@ -61,12 +63,29 @@ pub use meta::{
     },
 };
 
+pub use thirdparty::{
+    ThirdPartyApiKind,
+    server::{
+        ActiveModel as ThirdPartyActiveModel, Column as ThirdPartyColumn, Entity as ThirdParty,
+        Model as ThirdPartyModel,
+        default_thirdparties
+    }
+};
+
 use album_artist::Relation as AlbumArtistRelation;
 use track_artist::Relation as TrackArtistRelation;
 
 pub trait EntityWithArtwork {
     const ARTWORK_COLUMN: ArtworkColumn;
     const INFO_URL: &str;
-    const ARTWORK_ACTIVE_MODEL_CLAIMER: fn(ArtworkActiveModel, u32) -> ArtworkActiveModel;
     const PLACEHOLDER_PATH: &str;
+    const VARIANT: EntityWithArtworkVariant;
 }
+
+#[derive(Hash, Clone, Eq, PartialEq, Copy, Display)]
+pub enum EntityWithArtworkVariant {
+    Artist,
+    Track,
+    Album,
+}
+

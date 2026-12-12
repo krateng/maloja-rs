@@ -8,11 +8,7 @@ pub mod normalize;
 use crate::configuration::app_state::{AppState, ApplicationFolders};
 use crate::database::errors::MalojaError;
 use crate::database::repository::MalojaDB;
-use crate::entity::{
-    Artwork, Client, Login, MetaKey, Version, album::Entity as Album,
-    album_artist::Entity as AlbumArtist, artist::Entity as Artist, scrobble::Entity as Scrobble,
-    track::Entity as Track, track_artist::Entity as TrackArtist,
-};
+use crate::entity::{album::Entity as Album, album_artist::Entity as AlbumArtist, artist::Entity as Artist, scrobble::Entity as Scrobble, track::Entity as Track, track_artist::Entity as TrackArtist, Artwork, Client, Login, MetaKey, Version, ThirdParty};
 use import::import;
 use sea_orm::{
     ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, DbConn, EntityTrait,
@@ -45,6 +41,9 @@ pub async fn init_db(state: &AppState) -> Result<(), MalojaError> {
     create_tables(&connection).await?;
 
     // from here on out the normal db in the state so we have access to the repo
+    log::info!("Creating predefined entities...");
+    prefill_tables(&state.db).await?;
+    
     log::info!("Updating database normalizations...");
     update_normalizations(&state.db).await?;
 
@@ -100,6 +99,8 @@ pub async fn create_tables(db: &DbConn) -> Result<(), MalojaError> {
 
     create_table(db, Artwork).await?;
 
+    create_table(db, ThirdParty).await?;
+
     Ok(())
 }
 
@@ -115,6 +116,11 @@ async fn create_table<E: sea_orm::EntityTrait>(db: &DbConn, entity: E) -> Result
     }
 
     // TODO: STRICT types
+    Ok(())
+}
+
+async fn prefill_tables(db: &MalojaDB) -> Result<(), MalojaError> {
+    db.write_default_servers().await?;
     Ok(())
 }
 

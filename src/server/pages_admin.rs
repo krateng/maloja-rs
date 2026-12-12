@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use super::filters;
 use crate::AppState;
 use crate::configuration::config::MalojaConfig;
@@ -15,7 +16,7 @@ use time::Duration;
 #[derive(Template)]
 #[template(path = "admin_auth.html")]
 pub struct AdminAuthPage {
-    config: MalojaConfig,
+    config: Arc<MalojaConfig>,
     sessions: Vec<ClientModel>,
     api_keys: Vec<ClientModel>,
     imported: Vec<ClientModel>,

@@ -15,8 +15,10 @@ pub mod server;
 mod tests;
 mod timeranges;
 mod uri;
+pub mod third_party;
+pub mod images_worker;
 
-pub async fn setup(headless: bool, state: &AppState) -> Result<(), Box<dyn std::error::Error>> {
+pub async fn setup(headless: bool, state: &mut AppState) -> Result<(), Box<dyn std::error::Error>> {
     let env_file = if cfg!(test) { ".env.test" } else { ".env" };
     dotenvy::from_filename(env_file).ok();
     // we allow an env file to set custom folders for tests,

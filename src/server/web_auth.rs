@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use crate::AppState;
 use crate::configuration::config::MalojaConfig;
 use crate::database::repository::auth::auth_check::Authorization;
@@ -26,7 +27,7 @@ const SESSION_COOKIE: &str = "session";
 #[derive(Template)]
 #[template(path = "login.html")]
 pub struct LoginPage {
-    config: MalojaConfig,
+    config: Arc<MalojaConfig>,
     sessions: Vec<ClientModel>,
     shared_page: SharedPage,
 }
