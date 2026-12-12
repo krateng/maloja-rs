@@ -11,12 +11,12 @@ use crate::database::errors::MalojaError;
 use crate::third_party::{CanFetchAlbumArtwork, CanFetchTrackArtwork, LoadedThirdParty};
 
 #[derive(Clone)]
-pub struct ListenBrainz {
+pub struct MusicBrainz {
     url: Url,
     client: Client,
 }
 
-impl ListenBrainz {
+impl MusicBrainz {
     pub fn new(url: Url, client: &Client) -> Self {
         Self {
             url,
@@ -96,7 +96,7 @@ impl ListenBrainz {
 }
 
 #[async_trait]
-impl LoadedThirdParty for ListenBrainz {
+impl LoadedThirdParty for MusicBrainz {
     fn as_album_artwork_fetcher(&self) -> Option<Box<dyn CanFetchAlbumArtwork>> { Some(Box::new(self.clone())) }
 
     fn as_track_artwork_fetcher(&self) -> Option<Box<dyn CanFetchTrackArtwork>> { Some(Box::new(self.clone())) }
@@ -105,7 +105,7 @@ impl LoadedThirdParty for ListenBrainz {
 }
 
 #[async_trait]
-impl CanFetchAlbumArtwork for ListenBrainz {
+impl CanFetchAlbumArtwork for MusicBrainz {
     async fn fetch_album_artwork(&self, title: &String, artists: &Vec<String>) -> Result<Option<Url>, MalojaError> {
         let artists_string = artists
             .iter()
@@ -127,7 +127,7 @@ impl CanFetchAlbumArtwork for ListenBrainz {
 }
 
 #[async_trait]
-impl CanFetchTrackArtwork for ListenBrainz {
+impl CanFetchTrackArtwork for MusicBrainz {
     async fn fetch_track_artwork(&self, title: &String, artists: &Vec<String>) -> Result<Option<Url>, MalojaError> {
         let artists_string = artists
             .iter()

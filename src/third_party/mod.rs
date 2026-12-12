@@ -6,7 +6,7 @@ use crate::AppState;
 use crate::database::errors::MalojaError;
 use crate::entity::EntityWithArtwork;
 
-pub mod listenbrainz;
+pub mod musicbrainz;
 pub mod audiodb;
 
 pub const USER_AGENT: &str = "Maloja Scrobble Server";

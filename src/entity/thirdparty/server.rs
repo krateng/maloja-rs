@@ -6,7 +6,7 @@ use serde::Serialize;
 use crate::database::errors::MalojaError;
 use crate::entity::thirdparty::ThirdPartyApiKind;
 use crate::third_party::audiodb::AudioDB;
-use crate::third_party::listenbrainz::ListenBrainz;
+use crate::third_party::musicbrainz::MusicBrainz;
 use crate::third_party::LoadedThirdParty;
 
 #[derive(Eq, PartialEq, Hash, Debug, Clone, DeriveEntityModel, Serialize)]
@@ -36,8 +36,8 @@ impl Model {
     // this should be done per request, so the state only keeps the client
     pub fn init_handler(&self, client: &Client) -> Option<Box<dyn LoadedThirdParty>> {
         match self.api_kind {
-            ThirdPartyApiKind::Listenbrainz => {
-                let lb = ListenBrainz::new(self.url.parse().unwrap(), client);
+            ThirdPartyApiKind::MusicBrainzWS => {
+                let lb = MusicBrainz::new(self.url.parse().unwrap(), client);
                 Some(Box::new(lb))
             },
             ThirdPartyApiKind::AudioDB => {
@@ -57,7 +57,7 @@ pub fn default_thirdparties() -> Vec<ActiveModel> {
     let predefined = vec![
         ActiveModel {
             id: Set(99),
-            api_kind: Set(ThirdPartyApiKind::Listenbrainz),
+            api_kind: Set(ThirdPartyApiKind::MusicBrainzWS),
             url: Set("https://musicbrainz.org/ws/2/".to_string()),
             api_key: NotSet,
             active_metadata: NotSet,

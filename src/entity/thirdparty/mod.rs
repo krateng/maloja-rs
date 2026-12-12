@@ -12,6 +12,6 @@ pub enum ThirdPartyApiKind {
     Spotify,
     AudioDB,
     Deezer,
-    Listenbrainz,
+    MusicBrainzWS,
     Subsonic,
 }

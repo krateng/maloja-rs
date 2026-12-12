@@ -4,7 +4,7 @@ use sea_orm::prelude::async_trait::async_trait;
 use serde::Deserialize;
 use url::Url;
 use crate::database::errors::MalojaError;
-use crate::third_party::listenbrainz::ListenBrainz;
+use crate::third_party::musicbrainz::MusicBrainz;
 use crate::third_party::{CanFetchAlbumArtwork, CanFetchArtistArtwork, CanFetchTrackArtwork, LoadedThirdParty};
 
 #[derive(Clone)]
