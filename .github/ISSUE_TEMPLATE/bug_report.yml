@@ -1,6 +1,5 @@
----
 name: Bug report
-about: Create a report about something going wrong
+description: Create a report about something going wrong
 title: ''
 labels: ''
 assignees: ''
@@ -32,6 +31,3 @@ body:
       options:
       - label: Not security-relevant
         required: true
----
-
-
