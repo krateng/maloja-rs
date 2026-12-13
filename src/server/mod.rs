@@ -5,6 +5,7 @@ mod pages;
 mod pages_admin;
 mod pages_admin_post;
 mod web_auth;
+mod error;
 
 use crate::api::mount_apis;
 use crate::configuration::app_state::AppState;

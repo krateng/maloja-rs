@@ -18,6 +18,7 @@ use axum::extract::{Path, Query, State};
 use axum::response::{Html, IntoResponse, Response};
 use std::default::Default;
 use std::sync::Arc;
+use crate::server::error::WebError;
 
 const RANGE_TYPES: [RangeType; 4] =
     [RangeType::Year, RangeType::Month, RangeType::Week, RangeType::Day];
@@ -66,10 +67,10 @@ pub async fn info_artist(
     State(state): State<AppState>,
     Extension(viewer): Extension<Viewer>,
     Path(params_path): Path<PathEntity>,
-) -> Response {
-    let result = state.db.artist_info(params_path.id).await.unwrap();
-    let tracks = state.db.charts_tracks(&ALL_TIME, Some(result.id), None).await.unwrap();
-    let scrobbles = state.db.scrobbles(&ALL_TIME, Some(result.id), None, None, true).await.unwrap();
+) -> Result<Response, WebError> {
+    let result = state.db.artist_info(params_path.id).await?;
+    let tracks = state.db.charts_tracks(&ALL_TIME, Some(result.id), None).await?;
+    let scrobbles = state.db.scrobbles(&ALL_TIME, Some(result.id), None, None, true).await?;
 
     let range_types_and_ranges = get_last_ranges(12);
     // async closures unstable
@@ -83,14 +84,14 @@ pub async fn info_artist(
     for (range_type, ranges) in &range_types_and_ranges {
         pulses.push((
             range_type.clone(),
-            state.db.pulse(ranges.clone(), Some(result.id), None, None).await.unwrap(),
+            state.db.pulse(ranges.clone(), Some(result.id), None, None).await?,
         ));
     }
     let mut performances = vec![];
     for (range_type, ranges) in &range_types_and_ranges {
         performances.push((
             range_type.clone(),
-            state.db.performance(ranges.clone(), Some(result.id), None, None).await.unwrap(),
+            state.db.performance(ranges.clone(), Some(result.id), None, None).await?,
         ));
     }
 
@@ -107,7 +108,7 @@ pub async fn info_artist(
             logged_in: matches!(viewer, Viewer::LoggedIn(_)),
         },
     };
-    Html(p.render().unwrap()).into_response()
+    Ok(Html(p.render().unwrap()).into_response())
 }
 
 #[derive(Template)]

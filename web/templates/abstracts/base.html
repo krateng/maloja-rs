@@ -18,15 +18,18 @@
 			{% block style %}{% endblock %}
 		</style>
 
+        {% block all_scripts %}
         {% if config.javascript_frontend %}
 		<script src="/maloja.mjs" type="module"></script>
+		{% block scripts %}{% endblock scripts %}
 		{% endif %}
+		{% endblock all_scripts %}
 
 		<!-- not sending atm, should be widely available anyway
 		<link rel="preload" href="/assets/Ubuntu-Regular.ttf" as="font" type="font/woff2" crossorigin />
 		-->
 
-		{% block scripts %}{% endblock scripts %}
+
 	</head>
 
 	<body class="{% block custombodyclasses %}{% endblock custombodyclasses %}">

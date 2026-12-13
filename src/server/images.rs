@@ -14,7 +14,7 @@ use axum_extra::headers::HeaderValue;
 use reqwest::header::HeaderName;
 use tower::ServiceExt;
 use tower_http::services::ServeFile;
-
+use crate::server::error::WebError;
 // generic links from template
 
 pub async fn serve_media_for_entity<T: EntityWithArtwork>(
@@ -119,7 +119,7 @@ pub async fn upload_media<T: EntityWithArtwork>(
     Extension(auth): Extension<Authorization>,
     Path(params_path): Path<PathEntity>,
     mut multipart: Multipart,
-) -> Result<Response, MalojaError> {
+) -> Result<Response, WebError> {
     let entity_id = params_path.id;
     let mut image: Option<Bytes> = None;
 

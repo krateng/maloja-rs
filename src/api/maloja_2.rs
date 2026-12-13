@@ -109,89 +109,35 @@ impl Modify for ApiKeyAuth {
 
 #[derive(Serialize, ToSchema)]
 #[schema(title = "Error")]
-struct APIError {
+struct APIErrorBody {
     #[schema(example = "BadSong")]
-    error_type: String,
+    error_type: &'static str,
     #[schema(example = "The submitted song is not a bop. Try listening to some (G)I-DLE instead!")]
     description: String,
 }
 
-fn create_response(e: &MalojaError, code: StatusCode, description: String) -> Response {
-    (
-        code,
-        Json(APIError {
-            error_type: format!("{}", e),
-            //response_code: code.as_u16(),
-            description,
-        }),
-    )
-        .into_response()
+struct APIError(MalojaError);
+
+// generic implementation for everything that has into MalojaError
+// it can now also go directly into APIError and skip the extra step
+// this makes ? work
+// it also covers MalojaError itself because everything impls Into itself
+impl<E: Into<MalojaError>> From<E> for APIError {
+    fn from(value: E) -> Self {
+        APIError(value.into())
+    }
 }
 
-impl IntoResponse for MalojaError {
+impl IntoResponse for APIError {
     fn into_response(self) -> Response {
-        match &self {
-            MalojaError::ArtistNotFound { id } => {
-                create_response(&self, StatusCode::NOT_FOUND, format!("Artist {} not found", id))
-            }
-            MalojaError::TrackNotFound { id } => {
-                create_response(&self, StatusCode::NOT_FOUND, format!("Track {} not found", id))
-            }
-            MalojaError::AlbumNotFound { id } => {
-                create_response(&self, StatusCode::NOT_FOUND, format!("Album {} not found", id))
-            }
-            MalojaError::EntityNotFound { id } => {
-                create_response(&self, StatusCode::NOT_FOUND, format!("Entity {} not found", id))
-            }
-            MalojaError::DatabaseError { message, sql_err: _ } => {
-                create_response(&self, StatusCode::INTERNAL_SERVER_ERROR, message.clone())
-            }
-            MalojaError::DatabaseConnectionError { message } => {
-                create_response(&self, StatusCode::INTERNAL_SERVER_ERROR, message.clone())
-            }
-            MalojaError::ParseError { message } => {
-                create_response(&self, StatusCode::BAD_REQUEST, message.clone())
-            }
-            MalojaError::ImageError { message } => {
-                create_response(&self, StatusCode::INTERNAL_SERVER_ERROR, message.clone())
-            }
-            MalojaError::TimeError { message } => {
-                create_response(&self, StatusCode::INTERNAL_SERVER_ERROR, message.clone())
-            }
-            MalojaError::QueryError { message } => {
-                create_response(&self, StatusCode::BAD_REQUEST, message.clone())
-            }
-            MalojaError::MissingField { field } => create_response(
-                &self,
-                StatusCode::BAD_REQUEST,
-                format!("Missing field: {}", field.clone()),
-            ),
-            MalojaError::FilesystemError { message, path: _ } => {
-                create_response(&self, StatusCode::INTERNAL_SERVER_ERROR, message.clone())
-            }
-            MalojaError::InternalError { message } => {
-                create_response(&self, StatusCode::INTERNAL_SERVER_ERROR, message.clone())
-            }
-            MalojaError::AuthError { message } => {
-                create_response(&self, StatusCode::UNAUTHORIZED, message.clone())
-            }
-            MalojaError::PermissionError { message } => {
-                create_response(&self, StatusCode::FORBIDDEN, message.clone())
-            }
-            MalojaError::PasswordError => create_response(
-                &self,
-                StatusCode::BAD_REQUEST,
-                String::from("Passwords must be at least 12 characters"),
-            ),
-            MalojaError::ThirdPartyConfigError { missing_fields } => create_response(
-                &self,
-                StatusCode::BAD_REQUEST,
-                format!("Missing fields: {}", missing_fields.iter().join(", ")),
-            ),
-            MalojaError::ThirdPartyUpstreamError { message, url: _ } => {
-                create_response(&self, StatusCode::BAD_GATEWAY, message.clone())
-            }
-        }
+        let info = self.0.info();
+        (
+            info.http_code,
+            Json(APIErrorBody {
+                error_type: info.short_name,
+                description: info.description,
+            })
+        ).into_response()
     }
 }
 
@@ -204,7 +150,7 @@ where
     T: DeserializeOwned + Send,
     S: Send + Sync,
 {
-    type Rejection = (StatusCode, Json<APIError>);
+    type Rejection = (StatusCode, Json<APIErrorBody>);
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
         match axum::extract::Path::<T>::from_request_parts(parts, state).await {
@@ -223,23 +169,23 @@ where
                         };
                         (
                             status,
-                            APIError {
-                                error_type: "RequestParamsParseError".to_string(),
+                            APIErrorBody {
+                                error_type: "RequestParamsParseError",
                                 description: description.to_string(),
                             },
                         )
                     }
                     PathRejection::MissingPathParams(_error) => (
                         StatusCode::BAD_REQUEST,
-                        APIError {
-                            error_type: "RequestParamsParseError".to_string(),
+                        APIErrorBody {
+                            error_type: "RequestParamsParseError",
                             description: "Missing path parameters".to_string(),
                         },
                     ),
                     _ => (
                         StatusCode::INTERNAL_SERVER_ERROR,
-                        APIError {
-                            error_type: "RequestParamsParseError".to_string(),
+                        APIErrorBody {
+                            error_type: "RequestParamsParseError",
                             description: "Unknown error while parsing path parameters".to_string(),
                         },
                     ),
@@ -254,8 +200,8 @@ where
 pub async fn notfound() -> Response {
     (
         StatusCode::NOT_FOUND,
-        Json(APIError {
-            error_type: "InvalidEndpoint".to_string(),
+        Json(APIErrorBody {
+            error_type: "InvalidEndpoint",
             description: "Endpoint does not exist in this API.".to_string(),
         }),
     )
@@ -268,14 +214,14 @@ pub async fn notfound() -> Response {
     params(PathEntity),
     responses(
         (status = OK, body = Artist, description = "Successful request"),
-        (status = NOT_FOUND, body = inline(APIError), description = "Artist ID does not exist in database"),
-        (status = INTERNAL_SERVER_ERROR, body = inline(APIError), description = "Server error while handling the request"),
+        (status = NOT_FOUND, body = inline(APIErrorBody), description = "Artist ID does not exist in database"),
+        (status = INTERNAL_SERVER_ERROR, body = inline(APIErrorBody), description = "Server error while handling the request"),
     )
 )]
 async fn info_artist(
     State(state): State<AppState>,
     Path(params_path): Path<PathEntity>,
-) -> Result<(StatusCode, Json<Artist>), MalojaError> {
+) -> Result<(StatusCode, Json<Artist>), APIError> {
     let result = state.db.artist_info(params_path.id).await?;
     Ok((StatusCode::OK, Json(result.into())))
 }
@@ -286,14 +232,14 @@ async fn info_artist(
     params(PathEntity),
     responses(
         (status = OK, body = Track, description = "Successful request"),
-        (status = NOT_FOUND, body = inline(APIError), description = "Track ID does not exist in database"),
-        (status = INTERNAL_SERVER_ERROR, body = inline(APIError), description = "Server error while handling the request"),
+        (status = NOT_FOUND, body = inline(APIErrorBody), description = "Track ID does not exist in database"),
+        (status = INTERNAL_SERVER_ERROR, body = inline(APIErrorBody), description = "Server error while handling the request"),
     )
 )]
 async fn info_track(
     State(state): State<AppState>,
     Path(params_path): Path<PathEntity>,
-) -> Result<(StatusCode, Json<Track>), MalojaError> {
+) -> Result<(StatusCode, Json<Track>), APIError> {
     let result = state.db.track_info(params_path.id).await?;
     Ok((StatusCode::OK, Json(result.into())))
 }
@@ -304,14 +250,14 @@ async fn info_track(
     params(PathEntity),
     responses(
         (status = OK, body = Album, description = "Successful request"),
-        (status = NOT_FOUND, body = inline(APIError), description = "Album ID does not exist in database"),
-        (status = INTERNAL_SERVER_ERROR, body = inline(APIError), description = "Server error while handling the request"),
+        (status = NOT_FOUND, body = inline(APIErrorBody), description = "Album ID does not exist in database"),
+        (status = INTERNAL_SERVER_ERROR, body = inline(APIErrorBody), description = "Server error while handling the request"),
     )
 )]
 async fn info_album(
     State(state): State<AppState>,
     Path(params_path): Path<PathEntity>,
-) -> Result<(StatusCode, Json<Album>), MalojaError> {
+) -> Result<(StatusCode, Json<Album>), APIError> {
     let result = state.db.album_info(params_path.id).await?;
     Ok((StatusCode::OK, Json(result.into())))
 }
@@ -322,8 +268,8 @@ async fn info_album(
     params(QueryTimerange, QueryLimitArtist, QueryLimitAlbum, QueryPagination),
     responses(
         (status = OK, body = inline(Paginated<APIChartsEntry<Track>>), description = "Successful request"),
-        (status = BAD_REQUEST, body = inline(APIError), description = "Error in request"),
-        (status = INTERNAL_SERVER_ERROR, body = inline(APIError), description = "Server error while handling the request"),
+        (status = BAD_REQUEST, body = inline(APIErrorBody), description = "Error in request"),
+        (status = INTERNAL_SERVER_ERROR, body = inline(APIErrorBody), description = "Server error while handling the request"),
     )
 )]
 async fn charts_tracks(
@@ -332,7 +278,7 @@ async fn charts_tracks(
     Query(params_limit_artist): Query<QueryLimitArtist>,
     Query(params_limit_album): Query<QueryLimitAlbum>,
     Query(params_pagination): Query<QueryPagination>,
-) -> Result<(StatusCode, Json<Paginated<APIChartsEntry<Track>>>), MalojaError> {
+) -> Result<(StatusCode, Json<Paginated<APIChartsEntry<Track>>>), APIError> {
     let timerange = params_time.to_timerange()?;
     let artist_id = params_limit_artist.to_artist_id();
     let album_id = params_limit_album.to_album_id();
@@ -348,15 +294,15 @@ async fn charts_tracks(
     params(QueryTimerange, QueryPagination),
     responses(
         (status = OK, body = inline(Paginated<APIChartsEntry<Artist>>), description = "Successful request"),
-        (status = BAD_REQUEST, body = inline(APIError), description = "Error in request"),
-        (status = INTERNAL_SERVER_ERROR, body = inline(APIError), description = "Server error while handling the request"),
+        (status = BAD_REQUEST, body = inline(APIErrorBody), description = "Error in request"),
+        (status = INTERNAL_SERVER_ERROR, body = inline(APIErrorBody), description = "Server error while handling the request"),
     )
 )]
 async fn charts_artists(
     State(state): State<AppState>,
     Query(params_time): Query<QueryTimerange>,
     Query(params_pagination): Query<QueryPagination>,
-) -> Result<(StatusCode, Json<Paginated<APIChartsEntry<Artist>>>), MalojaError> {
+) -> Result<(StatusCode, Json<Paginated<APIChartsEntry<Artist>>>), APIError> {
     let timerange = params_time.to_timerange()?;
     let artists = state.db.charts_artists(&timerange).await?;
     let artists_api = artists.into_iter().map(|a| a.into()).collect();
@@ -370,8 +316,8 @@ async fn charts_artists(
     params(QueryTimerange, QueryLimitArtist, QueryPagination),
     responses(
         (status = OK, body = inline(Paginated<APIChartsEntry<Album>>), description = "Successful request"),
-        (status = BAD_REQUEST, body = inline(APIError), description = "Error in request"),
-        (status = INTERNAL_SERVER_ERROR, body = inline(APIError), description = "Server error while handling the request"),
+        (status = BAD_REQUEST, body = inline(APIErrorBody), description = "Error in request"),
+        (status = INTERNAL_SERVER_ERROR, body = inline(APIErrorBody), description = "Server error while handling the request"),
     )
 )]
 async fn charts_albums(
@@ -379,7 +325,7 @@ async fn charts_albums(
     Query(params_time): Query<QueryTimerange>,
     Query(params_limit_artist): Query<QueryLimitArtist>,
     Query(params_pagination): Query<QueryPagination>,
-) -> Result<(StatusCode, Json<Paginated<APIChartsEntry<Album>>>), MalojaError> {
+) -> Result<(StatusCode, Json<Paginated<APIChartsEntry<Album>>>), APIError> {
     let timerange = params_time.to_timerange()?;
     let artist_id = params_limit_artist.to_artist_id();
     let albums = state.db.charts_albums(&timerange, artist_id).await?;
@@ -394,8 +340,8 @@ async fn charts_albums(
     params(QueryTimerange, QueryLimitArtist, QueryLimitAlbum, QueryLimitTrack, QueryPagination),
     responses(
         (status = OK, body = inline(Paginated<Scrobble>), description = "Successful request"),
-        (status = BAD_REQUEST, body = inline(APIError), description = "Error in request"),
-        (status = INTERNAL_SERVER_ERROR, body = inline(APIError), description = "Server error while handling the request"),
+        (status = BAD_REQUEST, body = inline(APIErrorBody), description = "Error in request"),
+        (status = INTERNAL_SERVER_ERROR, body = inline(APIErrorBody), description = "Server error while handling the request"),
     )
 )]
 async fn scrobbles(
@@ -405,7 +351,7 @@ async fn scrobbles(
     Query(params_limit_album): Query<QueryLimitAlbum>,
     Query(params_limit_track): Query<QueryLimitTrack>,
     Query(params_pagination): Query<QueryPagination>,
-) -> Result<(StatusCode, Json<Paginated<Scrobble>>), MalojaError> {
+) -> Result<(StatusCode, Json<Paginated<Scrobble>>), APIError> {
     let timerange = params_time.to_timerange()?;
     let artist_id = params_limit_artist.to_artist_id();
     let album_id = params_limit_album.to_album_id();
@@ -422,8 +368,8 @@ async fn scrobbles(
     params(QueryTimerange, QueryTimesteps, QueryLimitArtist, QueryLimitAlbum, QueryLimitTrack, QueryPagination),
     responses(
         (status = OK, body = inline(Paginated<APIPulseEntry>), description = "Successful request"),
-        (status = BAD_REQUEST, body = inline(APIError), description = "Error in request"),
-        (status = INTERNAL_SERVER_ERROR, body = inline(APIError), description = "Server error while handling the request"),
+        (status = BAD_REQUEST, body = inline(APIErrorBody), description = "Error in request"),
+        (status = INTERNAL_SERVER_ERROR, body = inline(APIErrorBody), description = "Server error while handling the request"),
     )
 )]
 async fn pulse(
@@ -434,7 +380,7 @@ async fn pulse(
     Query(params_limit_album): Query<QueryLimitAlbum>,
     Query(params_limit_track): Query<QueryLimitTrack>,
     Query(params_pagination): Query<QueryPagination>,
-) -> Result<(StatusCode, Json<Paginated<APIPulseEntry>>), MalojaError> {
+) -> Result<(StatusCode, Json<Paginated<APIPulseEntry>>), APIError> {
     let timerange = params_time.to_timerange()?;
     let subranges = timerange.get_subranges(params_timesteps.to_rangetype()?);
     let artist_id = params_limit_artist.to_artist_id();
@@ -453,8 +399,8 @@ async fn pulse(
     params(QueryTimerange, QueryTimesteps, QueryLimitArtist, QueryLimitAlbum, QueryLimitTrack, QueryPagination),
     responses(
         (status = OK, body = inline(Paginated<APIPerformanceEntry>), description = "Successful request"),
-        (status = BAD_REQUEST, body = inline(APIError), description = "Error in request"),
-        (status = INTERNAL_SERVER_ERROR, body = inline(APIError), description = "Server error while handling the request"),
+        (status = BAD_REQUEST, body = inline(APIErrorBody), description = "Error in request"),
+        (status = INTERNAL_SERVER_ERROR, body = inline(APIErrorBody), description = "Server error while handling the request"),
     )
 )]
 async fn performance(
@@ -465,7 +411,7 @@ async fn performance(
     Query(params_limit_album): Query<QueryLimitAlbum>,
     Query(params_limit_track): Query<QueryLimitTrack>,
     Query(params_pagination): Query<QueryPagination>,
-) -> Result<(StatusCode, Json<Paginated<APIPerformanceEntry>>), MalojaError> {
+) -> Result<(StatusCode, Json<Paginated<APIPerformanceEntry>>), APIError> {
     let timerange = params_time.to_timerange()?;
     let subranges = timerange.get_subranges(params_timesteps.to_rangetype()?);
     let artist_id = params_limit_artist.to_artist_id();
@@ -484,8 +430,8 @@ async fn performance(
     request_body = Vec<ScrobbleWrite>,
     responses(
         (status = OK, body = inline(Vec<Scrobble>), description = "Successful scrobble"),
-        (status = BAD_REQUEST, body = inline(APIError), description = "Error in request"),
-        (status = INTERNAL_SERVER_ERROR, body = inline(APIError), description = "Server error while handling the request"),
+        (status = BAD_REQUEST, body = inline(APIErrorBody), description = "Error in request"),
+        (status = INTERNAL_SERVER_ERROR, body = inline(APIErrorBody), description = "Server error while handling the request"),
     ),
     security(
         ("api_key" = [])
@@ -495,7 +441,7 @@ async fn submit_scrobbles(
     State(state): State<AppState>,
     TypedHeader(AuthorizationHeader(api_key)): TypedHeader<AuthorizationHeader<Bearer>>,
     Json(scrobbles): Json<Vec<ScrobbleWrite>>,
-) -> Result<(StatusCode, Json<Vec<Scrobble>>), MalojaError> {
+) -> Result<(StatusCode, Json<Vec<Scrobble>>), APIError> {
     // auth
     let token = MalojaToken::from_str(api_key.token())?;
     let auth = state.db.authenticate_apikey(token).await?;

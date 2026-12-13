@@ -1,0 +1,12 @@
+{% extends "abstracts/base.html" %}
+
+{% block heading %}{{ code.as_u16() }}{% endblock heading %}
+{% block post_heading %}{{ code.canonical_reason().unwrap_or("") }}{% endblock post_heading %}
+
+{% block top_info %}
+{{ text }}
+{% endblock top_info %}
+
+{# we need to empty this block cause we cant access config #}
+{% block all_scripts %}
+{% endblock all_scripts %}

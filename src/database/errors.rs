@@ -1,6 +1,7 @@
 use image::ImageError;
 use serde::Serialize;
 use std::path::PathBuf;
+use reqwest::StatusCode;
 use strum::{Display, EnumString};
 use url::Url;
 
@@ -83,5 +84,43 @@ impl From<reqwest::Error> for MalojaError {
 impl From<image::ImageError> for MalojaError {
     fn from(e: ImageError) -> Self {
         MalojaError::ImageError { message: e.to_string() }
+    }
+}
+
+
+pub struct OutFacingErrorInfo {
+    pub http_code: StatusCode,
+    pub short_name: &'static str,
+    pub description: String,
+}
+
+impl MalojaError {
+    pub fn info(&self) -> OutFacingErrorInfo {
+        let (code, name, desc) = match self {
+            MalojaError::ArtistNotFound { id } => (StatusCode::NOT_FOUND, "ArtistNotFound", format!("No artist found for ID {}", id) ),
+            MalojaError::TrackNotFound { id } => (StatusCode::NOT_FOUND, "TrackNotFound", format!("No track for ID {}", id) ),
+            MalojaError::AlbumNotFound { id } => (StatusCode::NOT_FOUND, "AlbumNotFound", format!("No album for ID {}", id) ),
+            MalojaError::EntityNotFound { id } => (StatusCode::NOT_FOUND, "EntityNotFound", format!("No entity for ID {}", id) ),
+            MalojaError::MissingField { field } => (StatusCode::BAD_REQUEST, "MissingField", format!("Missing field: {}", field)),
+            MalojaError::DatabaseConnectionError { message } => (StatusCode::INTERNAL_SERVER_ERROR, "DatabaseConnectionError", format!("{}", message)),
+            MalojaError::DatabaseError { message, sql_err } => (StatusCode::INTERNAL_SERVER_ERROR, "DatabaseError", format!("{}", message)),
+            MalojaError::FilesystemError { message, path } => (StatusCode::INTERNAL_SERVER_ERROR, "FilesystemError", format!("{}", message)),
+            MalojaError::ParseError { message } => (StatusCode::BAD_REQUEST, "ParseError", format!("{}", message)),
+            MalojaError::ImageError { message } => (StatusCode::INTERNAL_SERVER_ERROR, "ImageError", format!("{}", message)),
+            MalojaError::InternalError { message } => (StatusCode::INTERNAL_SERVER_ERROR, "InternalError", format!("{}", message)),
+            MalojaError::TimeError { message } => (StatusCode::INTERNAL_SERVER_ERROR, "TimeError", format!("{}", message)),
+            MalojaError::QueryError { message } => (StatusCode::BAD_REQUEST, "QueryError", format!("{}", message)),
+            MalojaError::AuthError { message } => (StatusCode::UNAUTHORIZED, "AuthError", format!("{}", message)),
+            MalojaError::PermissionError { message } => (StatusCode::FORBIDDEN, "PermissionError", format!("{}", message)),
+            MalojaError::PasswordError => (StatusCode::BAD_REQUEST, "PasswordError", format!("Invalid Password")),
+            MalojaError::ThirdPartyConfigError { missing_fields } => (StatusCode::BAD_REQUEST, "ThirdPartyConfigError", format!("Missing Fields: {}", missing_fields.join(","))),
+            MalojaError::ThirdPartyUpstreamError { message, url } => (StatusCode::BAD_GATEWAY, "ThirdPartyUpstreamError", format!("{}", message)),
+        };
+
+        OutFacingErrorInfo {
+            http_code: code,
+            short_name: name,
+            description: desc,
+        }
     }
 }
