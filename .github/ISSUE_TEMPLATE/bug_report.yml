@@ -1,8 +1,7 @@
 name: Bug report
 description: Create a report about something going wrong
-title: ''
-labels: ''
-assignees: ''
+labels: []
+assignees: []
 type: Bug
 body:
   - type: dropdown
@@ -15,8 +14,8 @@ body:
         - Image built from repository
         - Binary built from repository
         - Binary downloaded from GitHub releases
-      validations:
-        required: true
+    validations:
+      required: true
   - type: textarea
     id: main
     attributes:
@@ -27,6 +26,7 @@ body:
   - type: checkboxes
     id: nosecurity
     attributes:
+      label: Security
       description: "If your bug is security-relevant, please submit an advisory instead."
       options:
       - label: Not security-relevant
