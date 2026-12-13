@@ -8,6 +8,7 @@ use crate::database::errors::MalojaError;
 use crate::entity::thirdparty::{ThirdPartyApiKind, DomainAllowList};
 use crate::third_party::audiodb::AudioDB;
 use crate::third_party::musicbrainz::MusicBrainz;
+use crate::third_party::deezer::Deezer;
 use crate::third_party::LoadedThirdParty;
 
 #[derive(Eq, PartialEq, Debug, Clone, DeriveEntityModel)]
@@ -48,6 +49,10 @@ impl Model {
                 let adb = AudioDB::new(self.url.parse().unwrap(), client, self.api_key.clone()?);
                 Some(Box::new(adb))
             },
+            ThirdPartyApiKind::Deezer => {
+                let dz = Deezer::new(self.url.parse().unwrap(), client);
+                Some(Box::new(dz))
+            }
             ThirdPartyApiKind::Local => None,
             _ => todo!()
         }
@@ -81,6 +86,17 @@ pub fn default_thirdparties() -> Vec<ActiveModel> {
             ])),
             url: Set("https://www.theaudiodb.com/api/v1/".to_string()),
             api_key: Set(Some("123".to_string())),
+            active_metadata: NotSet,
+        },
+        ActiveModel {
+            id: Set(97),
+            api_kind: Set(ThirdPartyApiKind::Deezer),
+            seconds_per_request: Set(1),
+            valid_domains: Set(DomainAllowList::from_static_strings_drop_invalid(&[
+                "dzcdn.net",
+            ])),
+            url: Set("https://api.deezer.com/".to_string()),
+            api_key: Set(None),
             active_metadata: NotSet,
         },
         // NEVER REMOVE THIS

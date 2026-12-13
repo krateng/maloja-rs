@@ -27,7 +27,8 @@ impl MalojaDB {
                     }
                     (None, Some(file_id)) => Err(MalojaError::DatabaseError {
                         // should not happen
-                        message: "Cached image has no origin URL".to_string()
+                        message: "Cached image has no origin URL".to_string(),
+                        sql_err: None,
                     }),
                     (Some(url), Some(file_id)) => Ok(ImageResult::RemoteCached(
                         file_id,

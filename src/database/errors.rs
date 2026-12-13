@@ -19,7 +19,8 @@ pub enum MalojaError {
     /// Could not connect to the Database
     DatabaseConnectionError { message: String },
     /// Error in a Database Operation
-    DatabaseError { message: String },
+    #[strum(to_string = "Database Error: {message}")]
+    DatabaseError { message: String, sql_err: Option<String> },
     /// Error while interacting with the filesystem
     FilesystemError { message: String, path: Option<PathBuf> },
     /// User input could not be read into a valid internal object
@@ -48,7 +49,7 @@ impl std::error::Error for MalojaError {}
 
 impl From<sea_orm::DbErr> for MalojaError {
     fn from(e: sea_orm::DbErr) -> Self {
-        MalojaError::DatabaseError { message: e.to_string() }
+        MalojaError::DatabaseError { message: e.to_string(), sql_err: e.sql_err().map(|e| e.to_string()) }
     }
 }
 

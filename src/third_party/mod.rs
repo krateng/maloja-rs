@@ -10,6 +10,7 @@ use crate::entity::EntityWithArtwork;
 
 pub mod musicbrainz;
 pub mod audiodb;
+pub mod deezer;
 
 pub const USER_AGENT: &str = "Maloja Scrobble Server";
 

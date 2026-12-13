@@ -143,7 +143,7 @@ impl IntoResponse for MalojaError {
             MalojaError::EntityNotFound { id } => {
                 create_response(&self, StatusCode::NOT_FOUND, format!("Entity {} not found", id))
             }
-            MalojaError::DatabaseError { message } => {
+            MalojaError::DatabaseError { message, sql_err } => {
                 create_response(&self, StatusCode::INTERNAL_SERVER_ERROR, message.clone())
             }
             MalojaError::DatabaseConnectionError { message } => {
