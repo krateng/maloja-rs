@@ -13,6 +13,10 @@ use axum::response::{Html, IntoResponse, Response};
 use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
 use time::Duration;
 
+struct SharedAdmin {
+    current_page: &'static str,
+}
+
 #[derive(Template)]
 #[template(path = "admin_auth.html")]
 pub struct AdminAuthPage {
@@ -21,6 +25,7 @@ pub struct AdminAuthPage {
     api_keys: Vec<ClientModel>,
     imported: Vec<ClientModel>,
     shared_page: SharedPage,
+    shared_admin: SharedAdmin,
 }
 
 pub async fn admin_auth(jar: CookieJar, State(state): State<AppState>) -> Response {
@@ -31,6 +36,7 @@ pub async fn admin_auth(jar: CookieJar, State(state): State<AppState>) -> Respon
         api_keys: clients.api_keys,
         imported: clients.imported,
         shared_page: SharedPage { notifications: extract_flash_cookies_full(jar), logged_in: true },
+        shared_admin: SharedAdmin { current_page: "auth" }
     };
     Html(p.render().unwrap()).into_response()
 }

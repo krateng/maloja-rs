@@ -1,0 +1,16 @@
+{% extends "abstracts/base.html" %}
+
+{% block pre_heading %}
+{% for (url, name) in [
+    ("manual", "Manual Scrobbling"),
+    ("thirdparty", "Third Parties"),
+    ("auth", "Authentication")
+] %}
+{% if url == &shared_admin.current_page %}
+<span class="selected">{{ name }}</span>
+{% else %}
+<a href="/admin_{{ url }}">{{ name }}</a>
+{% endif %}
+{% if !loop.last %} | {% endif %}
+{% endfor %}
+{% endblock pre_heading %}
