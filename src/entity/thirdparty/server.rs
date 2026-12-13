@@ -1,15 +1,11 @@
-use std::marker::PhantomData;
-use reqwest::{Client, Url};
-use sea_orm::{ActiveModelBehavior, DeriveEntityModel, NotSet, Set};
-use sea_orm::entity::prelude::*;
-use serde::Serialize;
-use url::Host;
-use crate::database::errors::MalojaError;
-use crate::entity::thirdparty::{ThirdPartyApiKind, DomainAllowList};
-use crate::third_party::audiodb::AudioDB;
-use crate::third_party::musicbrainz::MusicBrainz;
-use crate::third_party::deezer::Deezer;
+use crate::entity::thirdparty::{DomainAllowList, ThirdPartyApiKind};
 use crate::third_party::LoadedThirdParty;
+use crate::third_party::audiodb::AudioDB;
+use crate::third_party::deezer::Deezer;
+use crate::third_party::musicbrainz::MusicBrainz;
+use reqwest::Client;
+use sea_orm::entity::prelude::*;
+use sea_orm::{ActiveModelBehavior, DeriveEntityModel, NotSet, Set};
 
 #[derive(Eq, PartialEq, Debug, Clone, DeriveEntityModel)]
 #[sea_orm(table_name = "thirdparty_servers")]
@@ -35,7 +31,6 @@ pub enum Relation {}
 impl ActiveModelBehavior for ActiveModel {}
 
 impl Model {
-
     // all checks will be done when downcasting
     // none here means this is not a valid handler
     // this should be done per request, so the state only keeps the client
@@ -44,21 +39,20 @@ impl Model {
             ThirdPartyApiKind::MusicBrainzWS => {
                 let lb = MusicBrainz::new(self.url.parse().unwrap(), client);
                 Some(Box::new(lb))
-            },
+            }
             ThirdPartyApiKind::AudioDB => {
                 let adb = AudioDB::new(self.url.parse().unwrap(), client, self.api_key.clone()?);
                 Some(Box::new(adb))
-            },
+            }
             ThirdPartyApiKind::Deezer => {
                 let dz = Deezer::new(self.url.parse().unwrap(), client);
                 Some(Box::new(dz))
             }
             ThirdPartyApiKind::Local => None,
-            _ => todo!()
+            _ => todo!(),
         }
     }
 }
-
 
 pub fn default_thirdparties() -> Vec<ActiveModel> {
     // make these count down from 99 so we have enough space to add, and user created always use
@@ -92,9 +86,7 @@ pub fn default_thirdparties() -> Vec<ActiveModel> {
             id: Set(97),
             api_kind: Set(ThirdPartyApiKind::Deezer),
             seconds_per_request: Set(1),
-            valid_domains: Set(DomainAllowList::from_static_strings_drop_invalid(&[
-                "dzcdn.net",
-            ])),
+            valid_domains: Set(DomainAllowList::from_static_strings_drop_invalid(&["dzcdn.net"])),
             url: Set("https://api.deezer.com/".to_string()),
             api_key: Set(None),
             active_metadata: NotSet,
@@ -109,7 +101,7 @@ pub fn default_thirdparties() -> Vec<ActiveModel> {
             url: Set("".to_string()),
             api_key: Set(None),
             active_metadata: Set(true),
-        }
+        },
     ];
 
     predefined

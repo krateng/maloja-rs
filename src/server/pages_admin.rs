@@ -1,4 +1,3 @@
-use std::sync::Arc;
 use super::filters;
 use crate::AppState;
 use crate::configuration::config::MalojaConfig;
@@ -6,12 +5,10 @@ use crate::entity::ClientModel;
 use crate::server::notifications::{Notification, Toast};
 use crate::server::pages::SharedPage;
 use askama::Template;
-use axum::Form;
-use axum::extract::{Path, Query, State};
-use axum::http::HeaderValue;
+use axum::extract::State;
 use axum::response::{Html, IntoResponse, Response};
-use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
-use time::Duration;
+use axum_extra::extract::cookie::CookieJar;
+use std::sync::Arc;
 
 struct SharedAdmin {
     current_page: &'static str,
@@ -36,7 +33,7 @@ pub async fn admin_auth(jar: CookieJar, State(state): State<AppState>) -> Respon
         api_keys: clients.api_keys,
         imported: clients.imported,
         shared_page: SharedPage { notifications: extract_flash_cookies_full(jar), logged_in: true },
-        shared_admin: SharedAdmin { current_page: "auth" }
+        shared_admin: SharedAdmin { current_page: "auth" },
     };
     Html(p.render().unwrap()).into_response()
 }

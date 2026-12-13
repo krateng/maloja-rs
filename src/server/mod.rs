@@ -86,13 +86,7 @@ pub async fn create_app(state: &AppState) -> Router<AppState> {
         // maybe move all styles out at some point?
         .add(CspDirectiveType::StyleSource, vec![CspValue::UnsafeInline, CspValue::SelfSite])
         .add(CspDirectiveType::StyleSourceAttr, vec![CspValue::UnsafeInline, CspValue::SelfSite])
-        .add(CspDirectiveType::ImgSrc, vec![
-            CspValue::SelfSite,
-            //CspValue::Host { value: "https://img.shields.io".to_string() }
-            //CspValue::Host { value: "https://coverartarchive.org".to_string() },
-            //CspValue::Host { value: "https://archive.org".to_string() },
-            //CspValue::Host { value: "https://*.archive.org".to_string() }
-        ])
+        .add(CspDirectiveType::ImgSrc, vec![CspValue::SelfSite])
         .add(CspDirectiveType::ObjectSrc, vec![CspValue::None])
         .add(CspDirectiveType::BaseUri, vec![CspValue::None])
         .finish();
@@ -122,10 +116,8 @@ async fn static_handler(uri: Uri) -> Response {
             let mime = f.metadata.mimetype().to_owned();
             let mut response = f.data.into_response();
             let headers = response.headers_mut();
-            headers
-                .append(header::CONTENT_TYPE, HeaderValue::from_str(&mime).unwrap());
-            headers
-                .append(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=7200"));
+            headers.append(header::CONTENT_TYPE, HeaderValue::from_str(&mime).unwrap());
+            headers.append(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=7200"));
             response
         }
         None => {
@@ -139,10 +131,11 @@ async fn static_handler(uri: Uri) -> Response {
                 let mime = f.metadata.mimetype().to_owned();
                 let mut response = f.data.into_response();
                 let headers = response.headers_mut();
-                headers
-                    .append(header::CONTENT_TYPE, HeaderValue::from_str(&mime).unwrap());
-                headers
-                    .append(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=7200"));
+                headers.append(header::CONTENT_TYPE, HeaderValue::from_str(&mime).unwrap());
+                headers.append(
+                    header::CACHE_CONTROL,
+                    HeaderValue::from_static("public, max-age=7200"),
+                );
                 response
             } else {
                 StatusCode::NOT_FOUND.into_response()

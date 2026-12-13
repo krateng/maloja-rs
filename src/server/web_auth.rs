@@ -1,4 +1,3 @@
-use std::sync::Arc;
 use crate::AppState;
 use crate::configuration::config::MalojaConfig;
 use crate::database::repository::auth::auth_check::Authorization;
@@ -10,8 +9,6 @@ use crate::server::pages_admin::extract_flash_cookies_full;
 use crate::server::pages_admin_post::redirect_with_flash_cookie;
 use askama::Template;
 use axum::extract::{OriginalUri, Query, Request, State};
-use axum::http::header::WWW_AUTHENTICATE;
-use axum::http::{HeaderValue, StatusCode};
 use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum::{Extension, Form};
@@ -20,6 +17,7 @@ use axum_extra::extract::CookieJar;
 use axum_extra::extract::cookie::{Cookie, SameSite};
 use axum_extra::headers::UserAgent;
 use serde::Deserialize;
+use std::sync::Arc;
 use time::SignedDuration;
 
 const SESSION_COOKIE: &str = "session";
@@ -69,7 +67,7 @@ pub async fn post_login(
     State(state): State<AppState>,
     Query(params_login): Query<QueryLogin>,
     user_agent: Option<TypedHeader<UserAgent>>,
-    OriginalUri(uri): OriginalUri,
+    OriginalUri(_uri): OriginalUri,
     Form(form_login): Form<FormLogin>,
 ) -> Response {
     let session_id = match form_login.session_id {
@@ -129,7 +127,7 @@ pub async fn check_web_auth(
 }
 
 pub async fn require_web_auth(
-    State(state): State<AppState>,
+    State(_state): State<AppState>,
     Extension(viewer): Extension<Viewer>,
     mut request: Request,
     next: Next,

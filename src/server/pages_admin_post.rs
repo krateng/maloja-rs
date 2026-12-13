@@ -65,7 +65,7 @@ pub async fn post_admin_auth(
             state.db.rotate_key(client_id, Some(false), &needed_permit).await.unwrap();
             Redirect::to("/admin_auth").into_response()
         }
-        FormAuth::Create { client_type, identifier } => {
+        FormAuth::Create { client_type: _, identifier } => {
             let token = state.db.create_api_key(identifier, &needed_permit).await.unwrap();
             redirect_with_flash_cookie(
                 "/admin_auth",

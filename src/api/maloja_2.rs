@@ -143,7 +143,7 @@ impl IntoResponse for MalojaError {
             MalojaError::EntityNotFound { id } => {
                 create_response(&self, StatusCode::NOT_FOUND, format!("Entity {} not found", id))
             }
-            MalojaError::DatabaseError { message, sql_err } => {
+            MalojaError::DatabaseError { message, sql_err: _ } => {
                 create_response(&self, StatusCode::INTERNAL_SERVER_ERROR, message.clone())
             }
             MalojaError::DatabaseConnectionError { message } => {
@@ -183,10 +183,12 @@ impl IntoResponse for MalojaError {
                 StatusCode::BAD_REQUEST,
                 String::from("Passwords must be at least 12 characters"),
             ),
-            MalojaError::ThirdPartyConfigError { missing_fields } => {
-                create_response(&self, StatusCode::BAD_REQUEST, format!("Missing fields: {}", missing_fields.iter().join(", ")))
-            },
-            MalojaError::ThirdPartyUpstreamError { message, url } => {
+            MalojaError::ThirdPartyConfigError { missing_fields } => create_response(
+                &self,
+                StatusCode::BAD_REQUEST,
+                format!("Missing fields: {}", missing_fields.iter().join(", ")),
+            ),
+            MalojaError::ThirdPartyUpstreamError { message, url: _ } => {
                 create_response(&self, StatusCode::BAD_GATEWAY, message.clone())
             }
         }

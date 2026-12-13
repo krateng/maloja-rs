@@ -11,30 +11,37 @@ mod media;
 mod meta;
 mod thirdparty;
 
-use strum::Display;
+#[allow(unused_imports)]
 pub use album::{
     ActiveModel as AlbumActiveModel, AlbumRead, AlbumWrite, Column as AlbumColumn, Entity as Album,
     Model as AlbumModel,
 };
+#[allow(unused_imports)]
 pub use album_artist::{
     ActiveModel as AlbumArtistActiveModel, Entity as AlbumArtist, Model as AlbumArtistModel,
 };
+#[allow(unused_imports)]
 pub use artist::{
     ActiveModel as ArtistActiveModel, ArtistRead, ArtistReadContext, ArtistWrite,
     ArtistWriteContext, Column as ArtistColumn, Entity as Artist, Model as ArtistModel,
 };
+#[allow(unused_imports)]
 pub use scrobble::{
     ActiveModel as ScrobbleActiveModel, Column as ScrobbleColumn, Entity as Scrobble,
     Model as ScrobbleModel, ScrobbleRead, ScrobbleWrite,
 };
+use strum::Display;
+#[allow(unused_imports)]
 pub use track::{
     ActiveModel as TrackActiveModel, Column as TrackColumn, Entity as Track, Model as TrackModel,
     TrackRead, TrackWrite,
 };
+#[allow(unused_imports)]
 pub use track_artist::{
     ActiveModel as TrackArtistActiveModel, Entity as TrackArtist, Model as TrackArtistModel,
 };
 
+#[allow(unused_imports)]
 pub use auth::{
     ClientType, Singleton, StoredPasswordHash,
     client::{
@@ -47,6 +54,7 @@ pub use auth::{
     },
 };
 
+#[allow(unused_imports)]
 pub use media::{
     FileIdentifier,
     artwork::{
@@ -55,6 +63,7 @@ pub use media::{
     },
 };
 
+#[allow(unused_imports)]
 pub use meta::{
     MetaKey,
     version::{
@@ -63,13 +72,13 @@ pub use meta::{
     },
 };
 
+#[allow(unused_imports)]
 pub use thirdparty::{
     ThirdPartyApiKind,
     server::{
         ActiveModel as ThirdPartyActiveModel, Column as ThirdPartyColumn, Entity as ThirdParty,
-        Model as ThirdPartyModel,
-        default_thirdparties
-    }
+        Model as ThirdPartyModel, default_thirdparties,
+    },
 };
 
 use album_artist::Relation as AlbumArtistRelation;
@@ -88,4 +97,3 @@ pub enum EntityWithArtworkVariant {
     Track,
     Album,
 }
-

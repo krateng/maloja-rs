@@ -1,28 +1,27 @@
 use crate::configuration::rules::apply_track_rules;
 use crate::database::errors::MalojaError;
+use crate::database::mark_db_write;
 use crate::database::repository::MalojaDB;
 use crate::database::repository::auth::auth_check::{AttributedScrobblePermit, ScrobblePermit};
 use crate::database::transform::writes_to_models::{
     album_write_to_model, artist_write_to_model, scrobble_write_to_model, track_write_to_model,
 };
-use crate::database::mark_db_write;
 use crate::entity::album::UniqueAlbum;
 use crate::entity::artist::UniqueArtist;
 use crate::entity::track::UniqueTrack;
 use crate::entity::{
     Album, AlbumActiveModel, AlbumArtist, AlbumArtistActiveModel, AlbumArtistModel, AlbumColumn,
     AlbumModel, AlbumWrite, Artist, ArtistActiveModel, ArtistColumn, ArtistModel, ArtistWrite,
-    ArtistWriteContext, Scrobble, ScrobbleActiveModel, ScrobbleColumn, ScrobbleModel, ScrobbleRead,
-    ScrobbleWrite, Track, TrackActiveModel, TrackArtist, TrackArtistActiveModel, TrackArtistModel,
-    TrackColumn, TrackModel, TrackWrite,
+    ArtistWriteContext, Scrobble, ScrobbleActiveModel, ScrobbleRead, ScrobbleWrite, Track,
+    TrackActiveModel, TrackArtist, TrackArtistActiveModel, TrackArtistModel, TrackColumn,
+    TrackModel, TrackWrite,
 };
 use itertools::{Either, Itertools};
 use log::debug;
 use sea_orm::ActiveValue::Set;
 use sea_orm::sea_query::Expr;
 use sea_orm::{
-    ColumnTrait, DatabaseConnection, EntityTrait, NotSet, QueryFilter, TransactionSession,
-    TransactionTrait,
+    ColumnTrait, EntityTrait, NotSet, QueryFilter, TransactionSession, TransactionTrait,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -199,8 +198,8 @@ impl MalojaDB {
         let inserts: HashMap<UniqueArtist, (ArtistActiveModel, )> = unique_map
             .iter()
             .filter(|(_, (_, result))| result.is_none())
-            .map(|(unique, ((artist, ), result))| {
-                let mut model = artist_write_to_model(artist.clone());
+            .map(|(unique, ((artist, ), _result))| {
+                let model = artist_write_to_model(artist.clone());
                 (unique.clone(), (model,))
             }).collect();
 
@@ -279,8 +278,8 @@ impl MalojaDB {
         let inserts: HashMap<UniqueAlbum, (AlbumActiveModel, Vec<AlbumArtistActiveModel>)> = unique_map
             .iter()
             .filter(|(_, (_, result))| result.is_none())
-            .map(|(unique, ((album, artists), result))| {
-                let mut model = album_write_to_model(album.clone());
+            .map(|(unique, ((album, artists), _result))| {
+                let model = album_write_to_model(album.clone());
                 let album_artist_inserts = artists.into_iter().map(|(id, context)| {
                         AlbumArtistActiveModel {
                             album_id: NotSet,
@@ -370,7 +369,7 @@ impl MalojaDB {
         let inserts: HashMap<UniqueTrack, (TrackActiveModel, Vec<TrackArtistActiveModel>)> = unique_map
             .iter()
             .filter(|(_, (_, result))| result.is_none())
-            .map(|(unique, ((track, artists, album), result))| {
+            .map(|(unique, ((track, artists, album), _result))| {
                 let mut model = track_write_to_model(track.clone());
                 model.album_id = album.map(|x| Set(Some(x))).unwrap_or(NotSet);
                 let track_artist_inserts = artists.into_iter().map(|(id, context)| {
@@ -448,14 +447,14 @@ impl MalojaDB {
         let amount_inserts = &inserts.len();
         for chunk in inserts.iter().collect::<Vec<_>>().chunks(BATCH_SIZE) {
             let chunk_inserts = chunk.to_vec();
-            let actual_inserts: Vec<ScrobbleActiveModel> = chunk_inserts.into_iter().map(|(w,am)| am.to_owned()).collect();
+            let actual_inserts: Vec<ScrobbleActiveModel> = chunk_inserts.into_iter().map(|(_w,am)| am.to_owned()).collect();
             let db_result: Vec<i64> = Scrobble::insert_many(actual_inserts).exec_with_returning_keys(&txn).await?;
             for id in db_result {
                 // we basically just get the key to match by input ts even tho we already have that
                 // this in the model and could just build a result map based on that
                 // this is just for pattern accuracy so we actually confirm each id has a db entry
                 let key: AttributedScrobbleWrite = inserts.iter()
-                    .find(|(w,am)| am.timestamp.clone() == Set(id) ).unwrap().0.clone();
+                    .find(|(_w,am)| am.timestamp.clone() == Set(id) ).unwrap().0.clone();
                 result.insert(key, id);
             }
         }

@@ -56,7 +56,8 @@ async fn scrobble(
         let map = state.db.submit_scrobbles(vec![scrobble], true, fix, &permit).await?;
         let result = state.db.get_scrobbles_reads_from_creation_map(map).await?;
         let only_scrobble = result.into_iter().next().ok_or(MalojaError::DatabaseError {
-            message: "Successful scrobble did not return data".to_string(), sql_err: None,
+            message: "Successful scrobble did not return data".to_string(),
+            sql_err: None,
         })?;
         Ok(only_scrobble)
     }

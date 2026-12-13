@@ -10,13 +10,14 @@ mod configuration;
 mod database;
 mod entity;
 pub mod images;
+pub mod images_worker;
 pub mod server;
-#[cfg(test)]
-mod tests;
+pub mod third_party;
 mod timeranges;
 mod uri;
-pub mod third_party;
-pub mod images_worker;
+
+#[cfg(test)]
+mod tests;
 
 pub async fn setup(headless: bool, state: &mut AppState) -> Result<(), Box<dyn std::error::Error>> {
     let env_file = if cfg!(test) { ".env.test" } else { ".env" };

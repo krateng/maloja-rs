@@ -113,7 +113,7 @@ impl MalojaParsingRule {
                         (write, true)
                     }
                 }
-                MalojaParsingRule::IgnoreArtist { regex } => todo!(),
+                MalojaParsingRule::IgnoreArtist { regex: _ } => todo!(),
                 _ => (write, true),
             }
         } else {
@@ -123,7 +123,7 @@ impl MalojaParsingRule {
 
     // returns bool whether further rule application should be stopped (final result)
     fn apply_to_artist(&self, write: ArtistWriteContext) -> (Vec<ArtistWriteContext>, bool) {
-        if let Some(name) = &write.name {
+        if let Some(_name) = &write.name {
             match &self {
                 MalojaParsingRule::ArtistRegex { capture_name, write_artists } => {
                     if let Some(name) = &write.name

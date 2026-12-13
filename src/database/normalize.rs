@@ -6,7 +6,8 @@ pub const NORMALIZATION_VERSION: u32 = 2;
 
 /// Shared function to normalize titles and names for the purpose of duplication detection
 pub fn normalize_for_unique(input: &str) -> String {
-    input.nfkc()
+    input
+        .nfkc()
         .flat_map(char::to_lowercase)
         .nfkc()
         .map(|c| match c {

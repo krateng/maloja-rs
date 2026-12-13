@@ -42,7 +42,7 @@ impl ScrobblePermit {
 }
 
 impl From<&AttributedScrobblePermit> for ScrobblePermit {
-    fn from(value: &AttributedScrobblePermit) -> Self {
+    fn from(_value: &AttributedScrobblePermit) -> Self {
         Self { _private: (), client: None }
     }
 }

@@ -1,7 +1,9 @@
-use super::{AlbumArtist, AlbumArtistRelation, Artist, ArtistReadContext, ArtistWrite, ArtistWriteContext, ArtworkActiveModel, ArtworkColumn, EntityWithArtwork, EntityWithArtworkVariant, Track};
+use super::{
+    AlbumArtist, AlbumArtistRelation, Artist, ArtistReadContext, ArtistWrite, ArtistWriteContext,
+    ArtworkColumn, EntityWithArtwork, EntityWithArtworkVariant, Track,
+};
 use crate::database::errors::MalojaError;
 use crate::database::normalize::normalize_for_unique;
-use sea_orm::Set;
 use sea_orm::entity::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};

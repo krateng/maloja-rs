@@ -1,8 +1,8 @@
 use crate::database::errors::MalojaError;
+use crate::database::normalize::NORMALIZATION_VERSION;
 use crate::database::repository::MalojaDB;
 use crate::entity::{MetaKey, Version, VersionActiveModel};
 use sea_orm::{DatabaseTransaction, EntityTrait, IntoActiveModel, Set, TransactionTrait};
-use crate::database::normalize::NORMALIZATION_VERSION;
 
 impl MalojaDB {
     pub async fn meta_key_outdated(&self, key: MetaKey) -> Result<bool, MalojaError> {

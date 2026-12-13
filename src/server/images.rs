@@ -1,14 +1,14 @@
-use crate::{third_party, AppState};
+use crate::AppState;
 use crate::database::errors::MalojaError;
 use crate::database::repository::auth::auth_check::Authorization;
 use crate::database::repository::media::ImageResult;
-use crate::entity::{EntityWithArtwork, EntityWithArtworkVariant};
-use crate::uri::PathEntity;
+use crate::entity::EntityWithArtwork;
 use crate::images as image_handler;
+use crate::uri::PathEntity;
 use axum::Extension;
 use axum::body::{Body, Bytes};
 use axum::extract::{Multipart, Path, Request, State};
-use axum::http::{header, StatusCode};
+use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum_extra::headers::HeaderValue;
 use reqwest::header::HeaderName;
@@ -57,17 +57,26 @@ pub async fn serve_media(
             // for now, only proxying is allowed
             // later maybe allow redirect and enable headers
             //Redirect::permanent(url.as_ref()).into_response()
-            let upstream = state.client.get(url.clone()).send().await.map_err(|_| StatusCode::BAD_GATEWAY).unwrap();
+            let upstream = state
+                .client
+                .get(url.clone())
+                .send()
+                .await
+                .map_err(|_| StatusCode::BAD_GATEWAY)
+                .unwrap();
             let mut response = Response::builder().status(upstream.status());
             for name in [header::CONTENT_TYPE, header::CONTENT_LENGTH, header::ETAG] {
                 if let Some(v) = upstream.headers().get(&name) {
                     response = response.header(name, v);
                 }
             }
-            response = response.header(HeaderName::from_static("x-image-original-url"), url.to_string());
+            response =
+                response.header(HeaderName::from_static("x-image-original-url"), url.to_string());
             response = response.header(header::CACHE_CONTROL, "max-age=31536000");
-            response.body(Body::from_stream(upstream.bytes_stream()))
-                .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR).unwrap()
+            response
+                .body(Body::from_stream(upstream.bytes_stream()))
+                .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+                .unwrap()
         }
         ImageResult::RemoteCached(file_id, url) => {
             let filename = file_id.to_filename();

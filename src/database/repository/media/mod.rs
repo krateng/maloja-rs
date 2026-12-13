@@ -4,7 +4,10 @@
 use crate::database::errors::MalojaError;
 use crate::database::repository::MalojaDB;
 use crate::database::repository::auth::auth_check::ImageUploadPermit;
-use crate::entity::{Artwork, ArtworkActiveModel, ArtworkColumn, ArtworkModel, EntityWithArtwork, EntityWithArtworkVariant, FileIdentifier};
+use crate::entity::{
+    Artwork, ArtworkActiveModel, ArtworkColumn, ArtworkModel, EntityWithArtwork,
+    EntityWithArtworkVariant, FileIdentifier,
+};
 use log::debug;
 use reqwest::Url;
 use sea_orm::sea_query::Expr;
@@ -17,15 +20,13 @@ impl MalojaDB {
         let artwork = Artwork::find_by_id(id).one(&self.connection).await?;
         let artwork = artwork.ok_or(MalojaError::EntityNotFound { id })?;
         match artwork.source_id {
-            1 => {
-                Ok(ImageResult::LocalImage(artwork.local_file.expect("Who meddled with the DB?")))
-            },
+            1 => Ok(ImageResult::LocalImage(artwork.local_file.expect("Who meddled with the DB?"))),
             _ => {
                 match (artwork.url, artwork.local_file) {
-                    (Some(url), None) => {
-                        Ok(ImageResult::Remote(Url::from_str(&url).expect("Who meddled with the DB")))
-                    }
-                    (None, Some(file_id)) => Err(MalojaError::DatabaseError {
+                    (Some(url), None) => Ok(ImageResult::Remote(
+                        Url::from_str(&url).expect("Who meddled with the DB"),
+                    )),
+                    (None, Some(_file_id)) => Err(MalojaError::DatabaseError {
                         // should not happen
                         message: "Cached image has no origin URL".to_string(),
                         sql_err: None,
@@ -52,9 +53,10 @@ impl MalojaDB {
         let artwork = Artwork::find()
             .filter(column.eq(entity_id))
             // dont return cached non-existence
-            .filter(Condition::any()
-                .add(ArtworkColumn::Url.is_not_null())
-                .add(ArtworkColumn::LocalFile.is_not_null())
+            .filter(
+                Condition::any()
+                    .add(ArtworkColumn::Url.is_not_null())
+                    .add(ArtworkColumn::LocalFile.is_not_null()),
             )
             // prefer local uploaded
             .order_by_desc(Expr::col(ArtworkColumn::SourceId).eq(1))
@@ -73,7 +75,10 @@ impl MalojaDB {
         }
     }
 
-    pub async fn get_all_artworks_for_entity<T: EntityWithArtwork>(&self, entity_id: u32) -> Result<Vec<ArtworkModel>, MalojaError> {
+    pub async fn get_all_artworks_for_entity<T: EntityWithArtwork>(
+        &self,
+        entity_id: u32,
+    ) -> Result<Vec<ArtworkModel>, MalojaError> {
         let column = T::ARTWORK_COLUMN;
         let artworks = Artwork::find()
             .filter(column.eq(entity_id))
@@ -103,9 +108,15 @@ impl MalojaDB {
             local_file: Set(local_file),
         };
         match T::VARIANT {
-            EntityWithArtworkVariant::Artist => { active_model.artist_id = Set(Some(entity_id)); }
-            EntityWithArtworkVariant::Track => { active_model.track_id = Set(Some(entity_id)); }
-            EntityWithArtworkVariant::Album => { active_model.album_id = Set(Some(entity_id)); }
+            EntityWithArtworkVariant::Artist => {
+                active_model.artist_id = Set(Some(entity_id));
+            }
+            EntityWithArtworkVariant::Track => {
+                active_model.track_id = Set(Some(entity_id));
+            }
+            EntityWithArtworkVariant::Album => {
+                active_model.album_id = Set(Some(entity_id));
+            }
         }
 
         let txn = self.connection.begin().await?;
@@ -115,7 +126,12 @@ impl MalojaDB {
             .filter(ArtworkColumn::SourceId.eq(source_id))
             .exec_with_returning(&txn)
             .await?;
-        debug!("Deleted {} previous image entries for entity {}, source {}", deleted.len(), entity_id, source_id);
+        debug!(
+            "Deleted {} previous image entries for entity {}, source {}",
+            deleted.len(),
+            entity_id,
+            source_id
+        );
 
         let new_id = Artwork::insert(active_model).exec(&txn).await?.last_insert_id;
         txn.commit().await?;
@@ -141,7 +157,7 @@ impl MalojaDB {
         source_id: u32,
         file_identifier: Option<FileIdentifier>,
         url: Option<Url>, // option because we can also set negative result
-    )-> Result<InsertAndDeleteResult, MalojaError> {
+    ) -> Result<InsertAndDeleteResult, MalojaError> {
         self.set_new_artwork_for_entity::<T>(entity_id, source_id, file_identifier, url).await
     }
 }

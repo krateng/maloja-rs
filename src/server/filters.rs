@@ -2,7 +2,7 @@ use askama::Result as AskamaResult;
 use chrono::{Duration, Utc};
 
 #[askama::filter_fn]
-pub fn format_ts(timestamp: &i64, env: &dyn askama::Values) -> AskamaResult<String> {
+pub fn format_ts(timestamp: &i64, _env: &dyn askama::Values) -> AskamaResult<String> {
     // TODO later use config obv
     let tz = chrono_tz::Tz::Europe__Vienna;
     let time = chrono::DateTime::from_timestamp(*timestamp, 0).unwrap();
@@ -12,14 +12,14 @@ pub fn format_ts(timestamp: &i64, env: &dyn askama::Values) -> AskamaResult<Stri
 }
 
 #[askama::filter_fn]
-pub fn format_ts_short(timestamp: &i64, env: &dyn askama::Values) -> AskamaResult<String> {
+pub fn format_ts_short(timestamp: &i64, _env: &dyn askama::Values) -> AskamaResult<String> {
     Ok(format_short(*timestamp))
 }
 
 #[askama::filter_fn]
 pub fn format_ts_short_allow_none(
     timestamp: &Option<i64>,
-    env: &dyn askama::Values,
+    _env: &dyn askama::Values,
     default: &str,
 ) -> AskamaResult<String> {
     match timestamp {
@@ -32,7 +32,7 @@ fn format_short(timestamp: i64) -> String {
     let tz = chrono_tz::Tz::Europe__Vienna;
     let time = chrono::DateTime::from_timestamp(timestamp, 0).unwrap();
     let now = Utc::now();
-    let diff = (now - time);
+    let diff = now - time;
     if diff.num_seconds() < 60 && diff.num_seconds() >= 0 {
         "Last minute".to_string()
     } else if diff.num_minutes() < 60 && diff.num_seconds() >= 0 {

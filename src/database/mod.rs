@@ -1,18 +1,22 @@
 pub mod errors;
 pub mod import;
+pub mod normalize;
 pub mod repository;
 mod transform;
 pub mod views;
-pub mod normalize;
 
 use crate::configuration::app_state::{AppState, ApplicationFolders};
 use crate::database::errors::MalojaError;
 use crate::database::repository::MalojaDB;
-use crate::entity::{album::Entity as Album, album_artist::Entity as AlbumArtist, artist::Entity as Artist, scrobble::Entity as Scrobble, track::Entity as Track, track_artist::Entity as TrackArtist, Artwork, Client, Login, MetaKey, Version, ThirdParty};
+use crate::entity::{
+    Artwork, Client, Login, MetaKey, ThirdParty, Version, album::Entity as Album,
+    album_artist::Entity as AlbumArtist, artist::Entity as Artist, scrobble::Entity as Scrobble,
+    track::Entity as Track, track_artist::Entity as TrackArtist,
+};
 use import::import;
 use sea_orm::{
-    ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, DbConn, EntityTrait,
-    IntoActiveModel, Schema, Set, Statement, Update,
+    ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, DbConn, Schema,
+    Statement,
 };
 use std::path::PathBuf;
 
@@ -43,7 +47,7 @@ pub async fn init_db(state: &AppState) -> Result<(), MalojaError> {
     // from here on out the normal db in the state so we have access to the repo
     log::info!("Creating predefined entities...");
     prefill_tables(&state.db).await?;
-    
+
     log::info!("Updating database normalizations...");
     update_normalizations(&state.db).await?;
 
@@ -52,7 +56,7 @@ pub async fn init_db(state: &AppState) -> Result<(), MalojaError> {
         Ok((imported, failed)) => {
             log::info!("Imported {} files, failed {}.", imported, failed);
         }
-        Err(e) => {
+        Err(_e) => {
             log::error!("Failed to check for imports...");
             //return Err(e)
         }
@@ -132,4 +136,3 @@ async fn update_normalizations(db: &MalojaDB) -> Result<bool, MalojaError> {
         Ok(false)
     }
 }
-

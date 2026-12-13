@@ -2,7 +2,7 @@
 
 use colored::Colorize;
 use log::info;
-use maloja_rs::{AppState, PasswordState, server, setup, images_worker};
+use maloja_rs::{AppState, PasswordState, images_worker, server, setup};
 use std::io;
 use std::io::Write;
 use tokio::time::{Duration, sleep};
@@ -44,7 +44,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // SERVER
     info!("Starting up server...");
     server::run_server(&state).await?;
-
 
     info!("Shutting down...");
     cancel.cancel();

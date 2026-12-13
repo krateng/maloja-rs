@@ -49,7 +49,10 @@ impl std::error::Error for MalojaError {}
 
 impl From<sea_orm::DbErr> for MalojaError {
     fn from(e: sea_orm::DbErr) -> Self {
-        MalojaError::DatabaseError { message: e.to_string(), sql_err: e.sql_err().map(|e| e.to_string()) }
+        MalojaError::DatabaseError {
+            message: e.to_string(),
+            sql_err: e.sql_err().map(|e| e.to_string()),
+        }
     }
 }
 

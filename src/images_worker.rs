@@ -1,13 +1,12 @@
-use std::collections::{HashSet, VecDeque};
-use std::sync::{Arc, Mutex, PoisonError};
+use crate::database::errors::MalojaError;
+use crate::entity::{Album, Artist, EntityWithArtworkVariant, Track};
+use crate::{AppState, images};
 use log::{debug, warn};
-use tokio::sync::{mpsc, Semaphore};
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex, PoisonError};
+use tokio::sync::{Semaphore, mpsc};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
-use url::Url;
-use crate::{images, AppState};
-use crate::database::errors::MalojaError;
-use crate::entity::{Album, Artist, EntityWithArtworkVariant, FileIdentifier, Track};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 // were just storing the id here even tho we already resolved the handler
@@ -21,50 +20,61 @@ pub struct ImageFetchJob {
 
 impl ImageFetchJob {
     async fn run(&self, state: &AppState) -> Result<(), MalojaError> {
-        debug!("Starting new fetch job for {} {} on {}", self.entity_kind, self.entity_id, self.source_id);
+        debug!(
+            "Starting new fetch job for {} {} on {}",
+            self.entity_kind, self.entity_id, self.source_id
+        );
         // get handler, also update rate limit since were already going to the DB
-        let Some(handler) = state.db.get_thirdparty_server(self.source_id, &state.client, Some(&state.rate_limiter)).await? else {
+        let Some(handler) = state
+            .db
+            .get_thirdparty_server(self.source_id, &state.client, Some(&state.rate_limiter))
+            .await?
+        else {
             warn!("ThirdParty {} was misconfigured!", self.source_id);
-            return Ok(())
+            return Ok(());
         };
         state.rate_limiter.wait(self.source_id).await;
         match self.entity_kind {
             EntityWithArtworkVariant::Artist => {
                 let handler = handler.as_artist_artwork_fetcher().expect("We queued a weird job");
                 let artist = state.db.artist_info(self.entity_id).await?;
-                let result = handler.fetch_artist_artwork(
-                    &artist.name
-                ).await?;
-                images::set_remote_file::<Artist>(state, self.entity_id, result, self.source_id).await?;
-            },
+                let result = handler.fetch_artist_artwork(&artist.name).await?;
+                images::set_remote_file::<Artist>(state, self.entity_id, result, self.source_id)
+                    .await?;
+            }
             EntityWithArtworkVariant::Album => {
                 let handler = handler.as_album_artwork_fetcher().expect("We queued a weird job");
                 let album = state.db.album_info(self.entity_id).await?;
-                let result = handler.fetch_album_artwork(
-                    &album.album_title,
-                    &album.album_artists.into_iter().map(|a| a.name).collect(),
-                ).await?;
-                images::set_remote_file::<Album>(state, self.entity_id, result, self.source_id).await?;
-            },
+                let result = handler
+                    .fetch_album_artwork(
+                        &album.album_title,
+                        &album.album_artists.into_iter().map(|a| a.name).collect(),
+                    )
+                    .await?;
+                images::set_remote_file::<Album>(state, self.entity_id, result, self.source_id)
+                    .await?;
+            }
             EntityWithArtworkVariant::Track => {
                 let handler = handler.as_track_artwork_fetcher().expect("We queued a weird job");
                 let track = state.db.track_info(self.entity_id).await?;
-                let result = handler.fetch_track_artwork(
-                    &track.title,
-                    &track.artists.into_iter().map(|a| a.name).collect(),
-                ).await?;
-                images::set_remote_file::<Track>(state, self.entity_id, result, self.source_id).await?;
-            },
+                let result = handler
+                    .fetch_track_artwork(
+                        &track.title,
+                        &track.artists.into_iter().map(|a| a.name).collect(),
+                    )
+                    .await?;
+                images::set_remote_file::<Track>(state, self.entity_id, result, self.source_id)
+                    .await?;
+            }
         };
         Ok(())
-
     }
 }
 
 #[derive(Clone)]
 pub struct JobQueue {
     pending: Arc<Mutex<HashSet<ImageFetchJob>>>,
-    tx: mpsc::Sender<ImageFetchJob>
+    tx: mpsc::Sender<ImageFetchJob>,
 }
 impl JobQueue {
     pub fn enqueue(&self, job: ImageFetchJob) -> bool {
@@ -82,7 +92,6 @@ impl JobQueue {
     fn finish(&self, job: ImageFetchJob) -> bool {
         self.pending.lock().unwrap_or_else(PoisonError::into_inner).remove(&job)
     }
-
 }
 
 // releases job from pending on drop
@@ -104,12 +113,18 @@ pub fn setup(state: &AppState) -> (JoinHandle<()>, JobQueue, CancellationToken) 
     let queue = JobQueue { pending: Arc::new(Mutex::new(HashSet::new())), tx };
     let shutdown = CancellationToken::new();
 
-    let dispatcher = tokio::spawn(run_dispatcher(shutdown.clone(), rx, queue.clone(), state.clone()));
+    let dispatcher =
+        tokio::spawn(run_dispatcher(shutdown.clone(), rx, queue.clone(), state.clone()));
 
     (dispatcher, queue, shutdown)
 }
 
-async fn run_dispatcher(shutdown: CancellationToken, mut rx: mpsc::Receiver<ImageFetchJob>, queue: JobQueue, state: AppState) {
+async fn run_dispatcher(
+    shutdown: CancellationToken,
+    mut rx: mpsc::Receiver<ImageFetchJob>,
+    queue: JobQueue,
+    state: AppState,
+) {
     let sem = Arc::new(Semaphore::new(MAX_THREADS));
 
     loop {
@@ -139,7 +154,7 @@ async fn run_dispatcher(shutdown: CancellationToken, mut rx: mpsc::Receiver<Imag
                     drop(guard);
                     drop(permit);
                 }
-                Err(MalojaError::ThirdPartyUpstreamError { message, url }) => {
+                Err(MalojaError::ThirdPartyUpstreamError { message, url: _ }) => {
                     warn!(
                         "Image fetch job failed for {} ID {} from Source {}: {}",
                         job.entity_kind, job.entity_id, job.source_id, message

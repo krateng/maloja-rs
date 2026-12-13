@@ -1,16 +1,15 @@
 use crate::configuration::config::{MalojaConfig, get_config_file_path};
 use crate::database::errors::MalojaError;
 use crate::database::repository::MalojaDB;
+use crate::images_worker::JobQueue;
+use crate::third_party::ThirdPartyRateLimiter;
 use confique::Config;
 use log::warn;
+use reqwest::Client;
 use std::fs::{OpenOptions, exists, remove_file};
 use std::path::PathBuf;
-use std::{env, fs};
 use std::sync::Arc;
-use reqwest::Client;
-use tokio::sync::Mutex;
-use crate::images_worker::JobQueue;
-use crate::third_party::{LoadedThirdParty, ThirdPartyRateLimiter};
+use std::{env, fs};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -94,16 +93,15 @@ impl AppState {
             MalojaConfig::builder().load().unwrap()
         });
         let db = MalojaDB::new(&af).await?;
-        let client = Client::builder()
-            .user_agent(crate::third_party::USER_AGENT)
-            .build().expect("What");
+        let client =
+            Client::builder().user_agent(crate::third_party::USER_AGENT).build().expect("What");
         Ok(AppState {
             folders: af,
             config: Arc::new(mc),
             db,
             client,
             queue: None,
-            rate_limiter: Arc::new(ThirdPartyRateLimiter::new())
+            rate_limiter: Arc::new(ThirdPartyRateLimiter::new()),
         })
     }
 }

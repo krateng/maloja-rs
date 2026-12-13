@@ -39,11 +39,11 @@ impl MalojaDB {
         }
 
         let artist_ids: Vec<u32> =
-            db_result.iter().flat_map(|(t, tas)| tas).map(|ta| ta.artist_id).collect();
+            db_result.iter().flat_map(|(_t, tas)| tas).map(|ta| ta.artist_id).collect();
         let artist_map: HashMap<u32, ArtistModel> =
             self.resolve_artist_ids_to_models(artist_ids).await?;
 
-        let album_ids: Vec<u32> = db_result.iter().filter_map(|(t, tas)| t.album_id).collect();
+        let album_ids: Vec<u32> = db_result.iter().filter_map(|(t, _tas)| t.album_id).collect();
         let album_map: HashMap<u32, AlbumModelWithRelated> =
             self.resolve_album_ids_to_models(album_ids).await?;
 
@@ -92,7 +92,7 @@ impl MalojaDB {
         }
 
         let artist_ids: Vec<u32> =
-            db_result.iter().flat_map(|(a, aas)| aas).map(|aa| aa.artist_id).collect();
+            db_result.iter().flat_map(|(_a, aas)| aas).map(|aa| aa.artist_id).collect();
         let artist_map: HashMap<u32, ArtistModel> =
             self.resolve_artist_ids_to_models(artist_ids).await?;
 

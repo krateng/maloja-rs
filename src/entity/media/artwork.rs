@@ -1,8 +1,8 @@
 use crate::entity::media::FileIdentifier;
+use crate::entity::{Album, Artist, ThirdParty, Track};
 use sea_orm::entity::prelude::*;
 use sea_orm::{ActiveModelBehavior, DeriveEntityModel, DeriveRelation, EnumIter};
 use serde::Serialize;
-use crate::entity::{Album, Artist, ThirdParty, Track};
 
 #[derive(Eq, PartialEq, Hash, Debug, Clone, DeriveEntityModel, Serialize)]
 #[sea_orm(table_name = "media_artwork")]
@@ -36,7 +36,7 @@ pub enum Relation {
     #[sea_orm(
         belongs_to = "super::super::thirdparty::server::Entity",
         from = "Column::SourceId",
-        to = "super::super::thirdparty::server::Column::Id",
+        to = "super::super::thirdparty::server::Column::Id"
     )]
     Source,
     #[sea_orm(
@@ -56,7 +56,7 @@ pub enum Relation {
         from = "Column::TrackId",
         to = "super::super::track::Column::Id"
     )]
-    Track
+    Track,
 }
 
 #[rustfmt::skip]

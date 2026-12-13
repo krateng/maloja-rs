@@ -2,8 +2,8 @@ use crate::configuration::app_state::{AppState, ApplicationFolders};
 use chrono::Utc;
 use colored::{ColoredString, Colorize};
 use fern;
-use std::path::PathBuf;
 use log::LevelFilter;
+use std::path::PathBuf;
 
 fn get_logfile_path(folders: &ApplicationFolders) -> PathBuf {
     folders.logs.join("maloja.log")

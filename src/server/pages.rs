@@ -1,7 +1,5 @@
-use super::filters;
 use crate::configuration::app_state::AppState;
 use crate::configuration::config::MalojaConfig;
-use crate::database::repository::auth::auth_check::Authorization;
 use crate::database::views::{ChartsEntry, PerformanceEntry, PulseEntry};
 use crate::entity::album::AlbumRead;
 use crate::entity::artist::ArtistRead;

@@ -224,35 +224,35 @@ impl ValidTimeRange {
             }),
         }
     }
-    pub fn with_start_year(mut self, year: u16) -> Result<Self, MalojaError> {
+    pub fn with_start_year(self, year: u16) -> Result<Self, MalojaError> {
         let new = BaseTimeRange::year(year)?;
         self.set_new_start(new)
     }
-    pub fn with_start_month(mut self, year: u16, month: u8) -> Result<Self, MalojaError> {
+    pub fn with_start_month(self, year: u16, month: u8) -> Result<Self, MalojaError> {
         let new = BaseTimeRange::month(year, month)?;
         self.set_new_start(new)
     }
-    pub fn with_start_day(mut self, year: u16, month: u8, day: u8) -> Result<Self, MalojaError> {
+    pub fn with_start_day(self, year: u16, month: u8, day: u8) -> Result<Self, MalojaError> {
         let new = BaseTimeRange::day(year, month, day)?;
         self.set_new_start(new)
     }
-    pub fn with_start_week(mut self, year: u16, week: u8) -> Result<Self, MalojaError> {
+    pub fn with_start_week(self, year: u16, week: u8) -> Result<Self, MalojaError> {
         let new = BaseTimeRange::week(year, week)?;
         self.set_new_start(new)
     }
-    pub fn with_end_year(mut self, year: u16) -> Result<Self, MalojaError> {
+    pub fn with_end_year(self, year: u16) -> Result<Self, MalojaError> {
         let new = BaseTimeRange::year(year)?;
         self.set_new_end(new)
     }
-    pub fn with_end_month(mut self, year: u16, month: u8) -> Result<Self, MalojaError> {
+    pub fn with_end_month(self, year: u16, month: u8) -> Result<Self, MalojaError> {
         let new = BaseTimeRange::month(year, month)?;
         self.set_new_end(new)
     }
-    pub fn with_end_day(mut self, year: u16, month: u8, day: u8) -> Result<Self, MalojaError> {
+    pub fn with_end_day(self, year: u16, month: u8, day: u8) -> Result<Self, MalojaError> {
         let new = BaseTimeRange::day(year, month, day)?;
         self.set_new_end(new)
     }
-    pub fn with_end_week(mut self, year: u16, week: u8) -> Result<Self, MalojaError> {
+    pub fn with_end_week(self, year: u16, week: u8) -> Result<Self, MalojaError> {
         let new = BaseTimeRange::week(year, week)?;
         self.set_new_end(new)
     }
@@ -295,14 +295,14 @@ impl ValidTimeRange {
             TimeRange::Simple(inner) => {
                 inner.previous().map(|prev_inner| ValidTimeRange(TimeRange::Simple(prev_inner)))
             }
-            TimeRange::Composite { start: Some(start), end: Some(end) } => {
+            TimeRange::Composite { start: Some(_start), end: Some(_end) } => {
                 todo!()
             }
             TimeRange::Composite { start: Some(start), end: None } => {
                 // open ended ranges have exactly one previous - the complement
                 Some(ValidTimeRange(TimeRange::Composite { start: None, end: start.previous() }))
             }
-            TimeRange::Composite { start: None, end } => {
+            TimeRange::Composite { start: None, end: _ } => {
                 // ranges without a start have no previous
                 None
             }
@@ -313,14 +313,14 @@ impl ValidTimeRange {
             TimeRange::Simple(inner) => {
                 inner.next().map(|next_inner| ValidTimeRange(TimeRange::Simple(next_inner)))
             }
-            TimeRange::Composite { start: Some(start), end: Some(end) } => {
+            TimeRange::Composite { start: Some(_start), end: Some(_end) } => {
                 todo!()
             }
             TimeRange::Composite { start: None, end: Some(end) } => {
                 // open started ranges have exactly one next - the complement
                 Some(ValidTimeRange(TimeRange::Composite { start: end.next(), end: None }))
             }
-            TimeRange::Composite { start, end: None } => {
+            TimeRange::Composite { start: _, end: None } => {
                 // ranges without an end have no next
                 None
             }
