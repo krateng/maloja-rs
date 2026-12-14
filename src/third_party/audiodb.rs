@@ -4,17 +4,17 @@ use reqwest::Client;
 use sea_orm::prelude::async_trait::async_trait;
 use serde::Deserialize;
 use url::Url;
+use crate::helpers::ExternalClient;
 
 #[derive(Clone)]
 pub struct AudioDB {
     base_url: Url,
-    client: Client,
     api_key: String,
 }
 
 impl AudioDB {
-    pub fn new(url: Url, client: &Client, api_key: String) -> Self {
-        Self { base_url: url, client: client.clone(), api_key }
+    pub fn new(url: Url, api_key: String) -> Self {
+        Self { base_url: url, api_key }
     }
 }
 
@@ -31,9 +31,8 @@ impl LoadedThirdParty for AudioDB {
 
 #[async_trait]
 impl CanFetchArtistArtwork for AudioDB {
-    async fn fetch_artist_artwork(&self, artist_name: &String) -> Result<Option<Url>, MalojaError> {
-        let response = self
-            .client
+    async fn fetch_artist_artwork(&self, client: ExternalClient, artist_name: &String) -> Result<Option<Url>, MalojaError> {
+        let response = client
             .get(self.base_url.join(&format!("json/{}/search.php", &self.api_key)).unwrap())
             .query(&[("s", artist_name)])
             .send()

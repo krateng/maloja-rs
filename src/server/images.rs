@@ -61,8 +61,10 @@ pub async fn serve_media(
             // for now, only proxying is allowed
             // later maybe allow redirect and enable headers
             //Redirect::permanent(url.as_ref()).into_response()
-            let upstream = state
-                .client
+            // for now we're creating a new client each time
+            // and trust the DB url, no extra domain validation etc
+            // maybe actually check the source and use its client?
+            let upstream = reqwest::Client::new()
                 .get(url.clone())
                 .send()
                 .await

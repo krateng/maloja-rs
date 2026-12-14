@@ -4,16 +4,16 @@ use reqwest::Client;
 use sea_orm::prelude::async_trait::async_trait;
 use serde::Deserialize;
 use url::Url;
+use crate::helpers::ExternalClient;
 
 #[derive(Clone)]
 pub struct Deezer {
     base_url: Url,
-    client: Client,
 }
 
 impl Deezer {
-    pub fn new(url: Url, client: &Client) -> Self {
-        Self { base_url: url, client: client.clone() }
+    pub fn new(url: Url) -> Self {
+        Self { base_url: url }
     }
 }
 
@@ -36,19 +36,14 @@ impl LoadedThirdParty for Deezer {
 impl CanFetchAlbumArtwork for Deezer {
     async fn fetch_album_artwork(
         &self,
+        client: ExternalClient,
         album_title: &String,
         album_artists: &Vec<String>,
     ) -> Result<Option<Url>, MalojaError> {
         let url = self.base_url.join("search/album").unwrap();
-        let response = self
-            .client
-            .get(url)
-            .query(&[
-                // the advanced search with album:"" artist:"" returns worse results
-                ("q", format!("{} {}", album_title, album_artists.join(" "))),
-            ])
-            .send()
-            .await?;
+        // the advanced search with album:"" artist:"" returns worse results
+        let query = format!("{} {}", album_title, album_artists.join(" "));
+        let response = client.get(url).query(&[("q", query)]).send().await?;
 
         let result: DeezerSearchResponse<DeezerAlbum> = response.json().await?;
         match result.data.first() {
@@ -60,10 +55,10 @@ impl CanFetchAlbumArtwork for Deezer {
 
 #[async_trait]
 impl CanFetchArtistArtwork for Deezer {
-    async fn fetch_artist_artwork(&self, artist_name: &String) -> Result<Option<Url>, MalojaError> {
+    async fn fetch_artist_artwork(&self, client: ExternalClient, artist_name: &String) -> Result<Option<Url>, MalojaError> {
         let url = self.base_url.join("search/artist").unwrap();
-        let response =
-            self.client.get(url).query(&[("q", format!("{}", artist_name))]).send().await?;
+        let query = format!("{}", artist_name);
+        let response = client.get(url).query(&[("q", query)]).send().await?;
 
         let result: DeezerSearchResponse<DeezerArtist> = response.json().await?;
         match result.data.first() {

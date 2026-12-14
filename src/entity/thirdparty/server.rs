@@ -1,4 +1,4 @@
-use crate::entity::thirdparty::{DomainAllowList, ThirdPartyApiKind};
+use crate::entity::thirdparty::ThirdPartyApiKind;
 use crate::third_party::LoadedThirdParty;
 use crate::third_party::audiodb::AudioDB;
 use crate::third_party::deezer::Deezer;
@@ -6,6 +6,7 @@ use crate::third_party::musicbrainz::MusicBrainz;
 use reqwest::Client;
 use sea_orm::entity::prelude::*;
 use sea_orm::{ActiveModelBehavior, DeriveEntityModel, NotSet, Set};
+use crate::helpers::DomainAllowList;
 
 #[derive(Eq, PartialEq, Debug, Clone, DeriveEntityModel)]
 #[sea_orm(table_name = "thirdparty_servers")]
@@ -34,18 +35,18 @@ impl Model {
     // all checks will be done when downcasting
     // none here means this is not a valid handler
     // this should be done per request, so the state only keeps the client
-    pub fn init_handler(&self, client: &Client) -> Option<Box<dyn LoadedThirdParty>> {
+    pub fn init_handler(&self) -> Option<Box<dyn LoadedThirdParty>> {
         match self.api_kind {
             ThirdPartyApiKind::MusicBrainzWS => {
-                let lb = MusicBrainz::new(self.url.parse().unwrap(), client);
+                let lb = MusicBrainz::new(self.url.parse().unwrap());
                 Some(Box::new(lb))
             }
             ThirdPartyApiKind::AudioDB => {
-                let adb = AudioDB::new(self.url.parse().unwrap(), client, self.api_key.clone()?);
+                let adb = AudioDB::new(self.url.parse().unwrap(), self.api_key.clone()?);
                 Some(Box::new(adb))
             }
             ThirdPartyApiKind::Deezer => {
-                let dz = Deezer::new(self.url.parse().unwrap(), client);
+                let dz = Deezer::new(self.url.parse().unwrap());
                 Some(Box::new(dz))
             }
             ThirdPartyApiKind::Local => None,

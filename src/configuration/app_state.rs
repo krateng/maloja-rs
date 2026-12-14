@@ -2,7 +2,6 @@ use crate::configuration::config::{MalojaConfig, get_config_file_path};
 use crate::database::errors::MalojaError;
 use crate::database::repository::MalojaDB;
 use crate::images_worker::JobQueue;
-use crate::third_party::ThirdPartyRateLimiter;
 use confique::Config;
 use log::warn;
 use reqwest::Client;
@@ -10,6 +9,7 @@ use std::fs::{OpenOptions, exists, remove_file};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::{env, fs};
+use crate::helpers::ExternalClientRegistry;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -17,10 +17,8 @@ pub struct AppState {
     pub config: Arc<MalojaConfig>,
     //pub db_connection: DatabaseConnection,
     pub db: MalojaDB,
-    //pub third_party: Vec<Arc<dyn LoadedThirdParty>>,
-    pub client: Client,
     pub queue: Option<JobQueue>,
-    pub rate_limiter: Arc<ThirdPartyRateLimiter>,
+    pub client_registry: Arc<ExternalClientRegistry>,
 }
 
 #[derive(Clone)]
@@ -99,9 +97,8 @@ impl AppState {
             folders: af,
             config: Arc::new(mc),
             db,
-            client,
             queue: None,
-            rate_limiter: Arc::new(ThirdPartyRateLimiter::new()),
+            client_registry: Arc::new(ExternalClientRegistry::new()),
         })
     }
 }

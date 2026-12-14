@@ -5,21 +5,23 @@ use reqwest::{Client, Response, StatusCode};
 use sea_orm::prelude::async_trait::async_trait;
 use serde::Deserialize;
 use std::time::Duration;
+use log::debug;
 use url::Url;
+use crate::helpers::ExternalClient;
 
 #[derive(Clone)]
 pub struct MusicBrainz {
     url: Url,
-    client: Client,
 }
 
 impl MusicBrainz {
-    pub fn new(url: Url, client: &Client) -> Self {
-        Self { url, client: client.clone() }
+    pub fn new(url: Url) -> Self {
+        Self { url }
     }
 
     async fn make_request(
         &self,
+        client: ExternalClient,
         endpoint: Endpoint,
         search_string: String,
     ) -> Result<Response, MalojaError> {
@@ -30,8 +32,7 @@ impl MusicBrainz {
 
         let mut attempts = 5;
         while attempts > 0 {
-            let response = self
-                .client
+            let response = client
                 .get(url.clone())
                 .query(&[("fmt", "json"), ("query", &search_string), ("limit", "1")])
                 .send()
@@ -45,6 +46,8 @@ impl MusicBrainz {
                 }
                 StatusCode::OK => return Ok(response),
                 other => {
+                    debug!("{} {}", other, url);
+                    debug!("{}", response.text().await?);
                     return Err(MalojaError::ThirdPartyUpstreamError {
                         message: format!("Unhandled Status: {}", other.as_u16()),
                         url: Some(url.clone()),
@@ -59,10 +62,10 @@ impl MusicBrainz {
         })
     }
 
-    async fn make_coverartarchive_request(&self, mbid: &MBID) -> Result<Option<Url>, MalojaError> {
+    async fn make_coverartarchive_request(&self, client: ExternalClient, mbid: &MBID) -> Result<Option<Url>, MalojaError> {
         let mut url = Url::parse("https://coverartarchive.org/release/").expect("Static url");
         url = url.join(&mbid.0).unwrap();
-        let response = self.client.get(url.clone()).query(&[("fmt", "json")]).send().await?;
+        let response = client.get(url.clone()).query(&[("fmt", "json")]).send().await?;
 
         match response.status() {
             StatusCode::NOT_FOUND => Ok(None),
@@ -76,10 +79,13 @@ impl MusicBrainz {
                     Ok(None)
                 }
             }
-            other => Err(MalojaError::ThirdPartyUpstreamError {
-                message: format!("Unhandled Status: {}", other.as_u16()),
-                url: Some(url),
-            }),
+            other => {
+                debug!("{} {}", other, url);
+                return Err(MalojaError::ThirdPartyUpstreamError {
+                    message: format!("Unhandled Status: {}", other.as_u16()),
+                    url: Some(url),
+                })
+            },
         }
     }
 }
@@ -103,17 +109,18 @@ impl LoadedThirdParty for MusicBrainz {
 impl CanFetchAlbumArtwork for MusicBrainz {
     async fn fetch_album_artwork(
         &self,
+        client: ExternalClient,
         title: &String,
         artists: &Vec<String>,
     ) -> Result<Option<Url>, MalojaError> {
         let artists_string = artists.iter().map(|a| format!("artist:\"{}\"", a)).join(" ");
         let title_string = format!("release:\"{}\"", title);
         let search_string = format!("{} {}", title_string, artists_string);
-        let response = self.make_request(Endpoint::Release, search_string.clone()).await?;
+        let response = self.make_request(client.clone(), Endpoint::Release, search_string.clone()).await?;
         let data: ListenBrainzResponseRelease = response.json().await?;
 
         if let Some(release) = data.releases.first() {
-            let url = self.make_coverartarchive_request(&release.mbid).await?;
+            let url = self.make_coverartarchive_request(client, &release.mbid).await?;
             Ok(url)
         } else {
             Ok(None)
@@ -125,19 +132,20 @@ impl CanFetchAlbumArtwork for MusicBrainz {
 impl CanFetchTrackArtwork for MusicBrainz {
     async fn fetch_track_artwork(
         &self,
+        client: ExternalClient,
         title: &String,
         artists: &Vec<String>,
     ) -> Result<Option<Url>, MalojaError> {
         let artists_string = artists.iter().map(|a| format!("artist:\"{}\"", a)).join(" ");
         let title_string = format!("recording:\"{}\"", title);
         let search_string = format!("{} {}", title_string, artists_string);
-        let response = self.make_request(Endpoint::Recording, search_string).await?;
+        let response = self.make_request(client.clone(), Endpoint::Recording, search_string).await?;
         let data: ListenBrainzResponseRecording = response.json().await?;
 
         if let Some(recording) = data.recordings.first()
             && let Some(release) = recording.releases.first()
         {
-            let url = self.make_coverartarchive_request(&release.mbid).await?;
+            let url = self.make_coverartarchive_request(client, &release.mbid).await?;
             Ok(url)
         } else {
             Ok(None)

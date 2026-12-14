@@ -24,21 +24,25 @@ impl ImageFetchJob {
             "Starting new fetch job for {} {} on {}",
             self.entity_kind, self.entity_id, self.source_id
         );
-        // get handler, also update rate limit since were already going to the DB
+        // get handler, this also sets it up in the registry
         let Some(handler) = state
             .db
-            .get_thirdparty_server(self.source_id, &state.client, Some(&state.rate_limiter))
+            .get_thirdparty_server(self.source_id, Some(state.client_registry.clone()))
             .await?
         else {
             warn!("ThirdParty {} was misconfigured!", self.source_id);
             return Ok(());
         };
-        state.rate_limiter.wait(self.source_id).await;
+        // get a client, setup a new gate if needed
+        let client = state.client_registry.get(self.source_id).await.expect("Literally just set that up");
+        // now we have the client that the consuming fetcher can freely use - we only enforce rate
+        // limits on calls to the fetcher, the individual fetcher could theoretically make many
+        // requests to the same API - this is up to the implementation
         match self.entity_kind {
             EntityWithArtworkVariant::Artist => {
                 let handler = handler.as_artist_artwork_fetcher().expect("We queued a weird job");
                 let artist = state.db.artist_info(self.entity_id).await?;
-                let result = handler.fetch_artist_artwork(&artist.name).await?;
+                let result = handler.fetch_artist_artwork(client, &artist.name).await?;
                 images::set_remote_file::<Artist>(state, self.entity_id, result, self.source_id)
                     .await?;
             }
@@ -47,6 +51,7 @@ impl ImageFetchJob {
                 let album = state.db.album_info(self.entity_id).await?;
                 let result = handler
                     .fetch_album_artwork(
+                        client,
                         &album.album_title,
                         &album.album_artists.into_iter().map(|a| a.name).collect(),
                     )
@@ -59,6 +64,7 @@ impl ImageFetchJob {
                 let track = state.db.track_info(self.entity_id).await?;
                 let result = handler
                     .fetch_track_artwork(
+                        client,
                         &track.title,
                         &track.artists.into_iter().map(|a| a.name).collect(),
                     )

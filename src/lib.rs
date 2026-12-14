@@ -15,6 +15,7 @@ pub mod server;
 pub mod third_party;
 mod timeranges;
 mod uri;
+pub mod helpers;
 
 #[cfg(test)]
 mod tests;
