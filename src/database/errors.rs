@@ -101,7 +101,7 @@ impl MalojaError {
             MalojaError::TrackNotFound { id } => (StatusCode::NOT_FOUND, "TrackNotFound", format!("No track for ID {}", id) ),
             MalojaError::AlbumNotFound { id } => (StatusCode::NOT_FOUND, "AlbumNotFound", format!("No album for ID {}", id) ),
             MalojaError::EntityNotFound { id } => (StatusCode::NOT_FOUND, "EntityNotFound", format!("No entity for ID {}", id) ),
-            MalojaError::MissingField { field } => (StatusCode::BAD_REQUEST, "MissingField", format!("Missing field: {}", field)),
+            MalojaError::MissingField { field } => (StatusCode::UNPROCESSABLE_ENTITY, "MissingField", format!("Missing field: {}", field)),
             MalojaError::DatabaseConnectionError { message } => (StatusCode::INTERNAL_SERVER_ERROR, "DatabaseConnectionError", format!("{}", message)),
             MalojaError::DatabaseError { message, sql_err } => (StatusCode::INTERNAL_SERVER_ERROR, "DatabaseError", format!("{}", message)),
             MalojaError::FilesystemError { message, path } => (StatusCode::INTERNAL_SERVER_ERROR, "FilesystemError", format!("{}", message)),
@@ -112,8 +112,8 @@ impl MalojaError {
             MalojaError::QueryError { message } => (StatusCode::BAD_REQUEST, "QueryError", format!("{}", message)),
             MalojaError::AuthError { message } => (StatusCode::UNAUTHORIZED, "AuthError", format!("{}", message)),
             MalojaError::PermissionError { message } => (StatusCode::FORBIDDEN, "PermissionError", format!("{}", message)),
-            MalojaError::PasswordError => (StatusCode::BAD_REQUEST, "PasswordError", format!("Invalid Password")),
-            MalojaError::ThirdPartyConfigError { missing_fields } => (StatusCode::BAD_REQUEST, "ThirdPartyConfigError", format!("Missing Fields: {}", missing_fields.join(","))),
+            MalojaError::PasswordError => (StatusCode::UNPROCESSABLE_ENTITY, "PasswordError", format!("Invalid Password")),
+            MalojaError::ThirdPartyConfigError { missing_fields } => (StatusCode::INTERNAL_SERVER_ERROR, "ThirdPartyConfigError", format!("Missing Fields: {}", missing_fields.join(","))),
             MalojaError::ThirdPartyUpstreamError { message, url } => (StatusCode::BAD_GATEWAY, "ThirdPartyUpstreamError", format!("{}", message)),
         };
 

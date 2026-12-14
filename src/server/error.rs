@@ -1,6 +1,7 @@
 use askama::Template;
 use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Response};
+use sea_orm::Iden;
 use crate::database::errors::MalojaError;
 use crate::server::pages::SharedPage;
 
@@ -31,11 +32,18 @@ impl IntoResponse for WebError {
             code: info.http_code,
             name: info.short_name,
             text: info.description,
-            shared_page: SharedPage {
-                notifications: vec![],
-                logged_in: false,
-            },
+            shared_page: SharedPage::default(),
         };
         Html(page.render().unwrap()).into_response()
     }
+}
+
+pub fn not_found() -> Response {
+    let p = WebErrorPage {
+        code: StatusCode::NOT_FOUND,
+        name: "PageNotFound",
+        text: "This path does not exist in Maloja".to_string(),
+        shared_page: SharedPage::default(),
+    };
+    Html(p.render().unwrap()).into_response()
 }

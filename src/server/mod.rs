@@ -21,6 +21,7 @@ use pages_admin::*;
 use pages_admin_post::*;
 use rust_embed::RustEmbed;
 use tower_http::set_header::SetResponseHeaderLayer;
+use crate::server::error::not_found;
 
 pub async fn run_server(state: &AppState) -> Result<(), std::io::Error> {
     // we pass state here only for the weird middleware, not yet to finish the app
@@ -139,7 +140,7 @@ async fn static_handler(uri: Uri) -> Response {
                 );
                 response
             } else {
-                StatusCode::NOT_FOUND.into_response()
+                not_found()
             }
         }
     }
