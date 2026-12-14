@@ -14,11 +14,12 @@ use crate::uri::{
 };
 use askama::Template;
 use axum::Extension;
-use axum::extract::{Path, Query, State};
+use axum::extract::{State};
 use axum::response::{Html, IntoResponse, Response};
 use std::default::Default;
 use std::sync::Arc;
 use crate::server::error::WebError;
+use super::error::{Query, Path};
 
 const RANGE_TYPES: [RangeType; 4] =
     [RangeType::Year, RangeType::Month, RangeType::Week, RangeType::Day];

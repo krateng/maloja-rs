@@ -1,6 +1,8 @@
 use image::ImageError;
 use serde::Serialize;
 use std::path::PathBuf;
+use axum::extract::path::ErrorKind;
+use axum::extract::rejection::{QueryRejection, PathRejection};
 use reqwest::StatusCode;
 use strum::{Display, EnumString};
 use url::Url;
@@ -121,6 +123,51 @@ impl MalojaError {
             http_code: code,
             short_name: name,
             description: desc,
+        }
+    }
+}
+
+// produce shared info objects from axum extractors too, to let web server and api reuse it
+
+pub fn info_from_query_rejection(rejection: QueryRejection) -> OutFacingErrorInfo {
+    match rejection {
+        QueryRejection::FailedToDeserializeQueryString(e) => OutFacingErrorInfo {
+            http_code: StatusCode::BAD_REQUEST,
+            short_name: "QueryParseError",
+            description: e.body_text(),
+        },
+        _ => OutFacingErrorInfo {
+            http_code: StatusCode::INTERNAL_SERVER_ERROR,
+            short_name: "QueryParseError",
+            description: "Unknown error while parsing query params".to_string(),
+        },
+    }
+}
+pub fn info_from_path_rejection(rejection: PathRejection) -> OutFacingErrorInfo {
+    match rejection {
+        PathRejection::FailedToDeserializePathParams(inner) => {
+            match inner.kind() {
+                ErrorKind::ParseErrorAtKey { key, .. } => OutFacingErrorInfo {
+                    http_code: StatusCode::BAD_REQUEST,
+                    short_name: "PathParseError",
+                    description: format!("Key <{}> could not be parsed", key),
+                },
+                _ => OutFacingErrorInfo {
+                    http_code: StatusCode::BAD_REQUEST,
+                    short_name: "PathParseError",
+                    description: "Parameters could not be parsed".to_string(),
+                }
+            }
+        }
+        PathRejection::MissingPathParams(_error) => OutFacingErrorInfo {
+            http_code: StatusCode::BAD_REQUEST,
+            short_name: "PathParseError",
+            description: "Missing path parameters".to_string(),
+        },
+        _ => OutFacingErrorInfo {
+            http_code: StatusCode::INTERNAL_SERVER_ERROR,
+            short_name: "PathParseError",
+            description: "Unknown error while parsing path parameters".to_string(),
         }
     }
 }

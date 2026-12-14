@@ -11,7 +11,7 @@ use axum::response::{IntoResponse, Response};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use utoipa::ToSchema;
-use crate::database::errors::MalojaError;
+use crate::database::errors::{info_from_path_rejection, MalojaError, info_from_query_rejection};
 
 #[derive(Serialize, ToSchema)]
 #[schema(title = "Error")]
@@ -50,7 +50,7 @@ impl IntoResponse for APIError {
 
 // custom extractors to turn axums rejections into our own API errors
 
-/// Wrapper around [`axum::extract::Path`] that turns rejections into Maloja Errors
+/// Wrapper around [`axum::extract::Path`] that turns rejections into Maloja API Errors
 pub(super) struct Path<T>(pub T);
 
 impl<S, T> FromRequestParts<S> for Path<T>
@@ -65,47 +65,17 @@ where
             Ok(value) => Ok(Self(value.0)),
 
             Err(rejection) => {
-                let (status, body) = match rejection {
-                    PathRejection::FailedToDeserializePathParams(inner) => {
-                        let status = StatusCode::BAD_REQUEST;
-                        let kind = inner.kind();
-                        let description = match kind {
-                            ErrorKind::ParseErrorAtKey { key, .. } => {
-                                format!("Key <{}> could not be parsed", key)
-                            }
-                            _ => "Parameters could not be parsed".to_string(),
-                        };
-                        (
-                            status,
-                            APIErrorBody {
-                                error_type: "RequestParamsParseError",
-                                description: description.to_string(),
-                            },
-                        )
-                    }
-                    PathRejection::MissingPathParams(_error) => (
-                        StatusCode::BAD_REQUEST,
-                        APIErrorBody {
-                            error_type: "RequestParamsParseError",
-                            description: "Missing path parameters".to_string(),
-                        },
-                    ),
-                    _ => (
-                        StatusCode::INTERNAL_SERVER_ERROR,
-                        APIErrorBody {
-                            error_type: "RequestParamsParseError",
-                            description: "Unknown error while parsing path parameters".to_string(),
-                        },
-                    ),
-                };
-
-                Err((status, Json(body)))
+                let info = info_from_path_rejection(rejection);
+                Err((info.http_code, Json(APIErrorBody {
+                    error_type: info.short_name,
+                    description: info.description,
+                })))
             }
         }
     }
 }
 
-/// Wrapper around [`axum::extract::Query`] that turns rejections into Maloja Errors
+/// Wrapper around [`axum::extract::Query`] that turns rejections into Maloja API Errors
 pub(super) struct Query<T>(pub T);
 
 impl<S, T> FromRequestParts<S> for Query<T>
@@ -119,18 +89,11 @@ where
         match axum::extract::Query::<T>::from_request_parts(parts, state).await {
             Ok(value) => Ok(Self(value.0)),
             Err(rejection) => {
-                match rejection {
-                    QueryRejection::FailedToDeserializeQueryString(e) => {
-                        Err((StatusCode::BAD_REQUEST, Json(APIErrorBody {
-                            error_type: "QueryParamsParseError",
-                            description: e.body_text(),
-                        })))
-                    },
-                    _ => Err((StatusCode::INTERNAL_SERVER_ERROR, Json(APIErrorBody {
-                        error_type: "QueryParamsParseError",
-                        description: "Unknown error while parsing query params".to_string(),
-                    })))
-                }
+                let info = info_from_query_rejection(rejection);
+                Err((info.http_code, Json(APIErrorBody {
+                    error_type: info.short_name,
+                    description: info.description,
+                })))
             }
         }
     }

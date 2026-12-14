@@ -8,7 +8,7 @@ use crate::server::pages::SharedPage;
 use crate::server::pages_admin::extract_flash_cookies_full;
 use crate::server::pages_admin_post::redirect_with_flash_cookie;
 use askama::Template;
-use axum::extract::{OriginalUri, Query, Request, State};
+use axum::extract::{OriginalUri, Request, State};
 use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum::{Extension, Form};
@@ -19,6 +19,7 @@ use axum_extra::headers::UserAgent;
 use serde::Deserialize;
 use std::sync::Arc;
 use time::SignedDuration;
+use super::error::{Query, Path};
 
 const SESSION_COOKIE: &str = "session";
 
