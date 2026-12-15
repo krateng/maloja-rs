@@ -43,7 +43,7 @@ impl CanFetchAlbumArtwork for Deezer {
         let url = self.base_url.join("search/album").unwrap();
         // the advanced search with album:"" artist:"" returns worse results
         let query = format!("{} {}", album_title, album_artists.join(" "));
-        let response = client.get(url).query(&[("q", query)]).send().await?;
+        let response = client.get(url)?.query(&[("q", query)]).send().await?;
 
         let result: DeezerSearchResponse<DeezerAlbum> = response.json().await?;
         match result.data.first() {
@@ -58,7 +58,7 @@ impl CanFetchArtistArtwork for Deezer {
     async fn fetch_artist_artwork(&self, client: ExternalClient, artist_name: &String) -> Result<Option<Url>, MalojaError> {
         let url = self.base_url.join("search/artist").unwrap();
         let query = format!("{}", artist_name);
-        let response = client.get(url).query(&[("q", query)]).send().await?;
+        let response = client.get(url)?.query(&[("q", query)]).send().await?;
 
         let result: DeezerSearchResponse<DeezerArtist> = response.json().await?;
         match result.data.first() {

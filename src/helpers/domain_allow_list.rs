@@ -3,12 +3,14 @@ use std::fmt::{Display, Formatter};
 use std::str::FromStr;
 use itertools::Itertools;
 use sea_orm::{ColumnFromStrErr, DeriveValueType};
-use url::Host;
+use serde::Serialize;
+use url::{Host, ParseError, Url};
 
 /// Database-enabled simple domain allow list. No Protocol or Port, all subdomains are included.
-#[derive(Clone, Debug, PartialEq, Eq, DeriveValueType)]
+#[derive(Clone, Debug, PartialEq, Eq, DeriveValueType, Serialize)]
 #[sea_orm(value_type = "String", column_type = "Text")]
 pub struct DomainAllowList(HashSet<Host>);
+
 
 impl DomainAllowList {
     pub fn from_static_strings_drop_invalid(input: &[&str]) -> Self {
@@ -19,6 +21,26 @@ impl DomainAllowList {
     pub fn add_domain(&mut self, input: String) -> bool {
         let domain = to_valid_domain(&input);
         if let Some(domain) = domain { self.0.insert(domain) } else { false }
+    }
+
+    pub fn check_domain(&self, host: Host) -> bool {
+        if valid_domain(&host) && let Host::Domain(inner) = host {
+            let parts: Vec<_> = inner.split('.').collect();
+            for domain in &self.0 {
+                if let Host::Domain(inner) = domain {
+                    let compare_parts: Vec<_> = inner.split('.').collect();
+                    if parts.ends_with(&compare_parts) {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
+
+    pub fn check_url(&self, url: &Url) -> bool {
+        let host = url.host();
+        host.is_some_and(|h| self.check_domain(h.to_owned()))
     }
 }
 

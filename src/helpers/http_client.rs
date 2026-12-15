@@ -5,6 +5,7 @@ use reqwest::{Client, RequestBuilder};
 use tokio::sync::{Mutex, RwLock};
 use tokio::time::{sleep_until, Instant};
 use url::Url;
+use crate::database::errors::MalojaError;
 use crate::helpers::domain_allow_list::DomainAllowList;
 use crate::third_party::USER_AGENT;
 
@@ -83,10 +84,15 @@ impl ExternalClientRegistry {
 }
 
 impl ExternalClient {
-    pub fn get(&self, url: Url) -> RequestBuilder {
-        let request_builder = self.client.get(url);
-        // TODO all the domain checking
-        request_builder
+    pub fn get(&self, url: Url) -> Result<RequestBuilder, MalojaError> {
+        if !self.allowed_domains.check_url(&url) {
+            Err(MalojaError::ThirdPartyDomainPermissionError { url })
+        }
+        else {
+            let request_builder = self.client.get(url);
+            Ok(request_builder)
+        }
+        
     }
 }
 

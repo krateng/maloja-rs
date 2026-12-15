@@ -87,7 +87,10 @@ pub fn default_thirdparties() -> Vec<ActiveModel> {
             id: Set(97),
             api_kind: Set(ThirdPartyApiKind::Deezer),
             seconds_per_request: Set(1),
-            valid_domains: Set(DomainAllowList::from_static_strings_drop_invalid(&["dzcdn.net"])),
+            valid_domains: Set(DomainAllowList::from_static_strings_drop_invalid(&[
+                "dzcdn.net",
+                "deezer.com",
+            ])),
             url: Set("https://api.deezer.com/".to_string()),
             api_key: Set(None),
             active_metadata: NotSet,

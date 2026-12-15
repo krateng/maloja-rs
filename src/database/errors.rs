@@ -4,10 +4,10 @@ use std::path::PathBuf;
 use axum::extract::path::ErrorKind;
 use axum::extract::rejection::{QueryRejection, PathRejection};
 use reqwest::StatusCode;
-use strum::{Display, EnumString};
+use strum::Display;
 use url::Url;
 
-#[derive(Debug, Serialize, Clone, EnumString, Display)]
+#[derive(Debug, Serialize, Clone, Display)]
 pub enum MalojaError {
     /// Artist with that ID does not exist in Database
     ArtistNotFound { id: u32 },
@@ -46,6 +46,9 @@ pub enum MalojaError {
     ThirdPartyConfigError { missing_fields: Vec<String> },
     /// Error when interacting with third party server
     ThirdPartyUpstreamError { message: String, url: Option<Url> },
+    /// Third party connector needed a blocked domain
+    #[strum(to_string = "Domain of {url} not on allowlist")]
+    ThirdPartyDomainPermissionError { url: Url }
 }
 
 impl std::error::Error for MalojaError {}
@@ -117,6 +120,7 @@ impl MalojaError {
             MalojaError::PasswordError => (StatusCode::UNPROCESSABLE_ENTITY, "PasswordError", format!("Invalid Password")),
             MalojaError::ThirdPartyConfigError { missing_fields } => (StatusCode::INTERNAL_SERVER_ERROR, "ThirdPartyConfigError", format!("Missing Fields: {}", missing_fields.join(","))),
             MalojaError::ThirdPartyUpstreamError { message, url } => (StatusCode::BAD_GATEWAY, "ThirdPartyUpstreamError", format!("{}", message)),
+            MalojaError::ThirdPartyDomainPermissionError { url } => (StatusCode::FORBIDDEN, "ThirdPartyDomainPermissionError", format!("Tried to connect to {} which is not on the domain allow list", url.to_string()))
         };
 
         OutFacingErrorInfo {

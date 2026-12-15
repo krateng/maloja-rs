@@ -33,7 +33,7 @@ impl MusicBrainz {
         let mut attempts = 5;
         while attempts > 0 {
             let response = client
-                .get(url.clone())
+                .get(url.clone())?
                 .query(&[("fmt", "json"), ("query", &search_string), ("limit", "1")])
                 .send()
                 .await?;
@@ -65,7 +65,7 @@ impl MusicBrainz {
     async fn make_coverartarchive_request(&self, client: ExternalClient, mbid: &MBID) -> Result<Option<Url>, MalojaError> {
         let mut url = Url::parse("https://coverartarchive.org/release/").expect("Static url");
         url = url.join(&mbid.0).unwrap();
-        let response = client.get(url.clone()).query(&[("fmt", "json")]).send().await?;
+        let response = client.get(url.clone())?.query(&[("fmt", "json")]).send().await?;
 
         match response.status() {
             StatusCode::NOT_FOUND => Ok(None),
