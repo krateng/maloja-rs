@@ -1,21 +1,20 @@
+use super::error::Path;
 use crate::AppState;
 use crate::database::repository::auth::auth_check::Authorization;
 use crate::database::repository::media::ImageResult;
 use crate::entity::EntityWithArtwork;
 use crate::images as image_handler;
+use crate::server::error::{FileServeError, WebError};
 use crate::uri::PathEntity;
 use axum::Extension;
 use axum::body::{Body, Bytes};
-use axum::extract::{Multipart, Request, State, Path as UnwrappedPath};
+use axum::extract::{Multipart, Path as UnwrappedPath, Request, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum_extra::headers::HeaderValue;
 use reqwest::header::HeaderName;
 use tower::ServiceExt;
 use tower_http::services::ServeFile;
-use crate::database::errors::MalojaError;
-use crate::server::error::{FileServeError, WebError};
-use super::error::{Query, Path};
 
 // we use unwrappedpath for the file serve endpoints to not return html error pages on failure
 // not worth it to implement own extractors for that when all we need is the http status and axum

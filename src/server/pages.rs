@@ -1,3 +1,4 @@
+use super::error::{Path, Query};
 use crate::configuration::app_state::AppState;
 use crate::configuration::config::MalojaConfig;
 use crate::database::views::{ChartsEntry, PerformanceEntry, PulseEntry};
@@ -5,6 +6,7 @@ use crate::entity::album::AlbumRead;
 use crate::entity::artist::ArtistRead;
 use crate::entity::scrobble::ScrobbleRead;
 use crate::entity::track::TrackRead;
+use crate::server::error::WebError;
 use crate::server::notifications::Toast;
 use crate::server::web_auth::Viewer;
 use crate::timeranges::{ALL_TIME, RangeType, ValidTimeRange};
@@ -14,12 +16,10 @@ use crate::uri::{
 };
 use askama::Template;
 use axum::Extension;
-use axum::extract::{State};
+use axum::extract::State;
 use axum::response::{Html, IntoResponse, Response};
 use std::default::Default;
 use std::sync::Arc;
-use crate::server::error::WebError;
-use super::error::{Query, Path};
 
 const RANGE_TYPES: [RangeType; 4] =
     [RangeType::Year, RangeType::Month, RangeType::Week, RangeType::Day];

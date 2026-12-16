@@ -1,14 +1,12 @@
 use crate::database::errors::MalojaError;
 use crate::database::repository::MalojaDB;
 use crate::entity::{ThirdParty, default_thirdparties};
-use crate::third_party::{LoadedThirdParty};
-use itertools::Itertools;
-use reqwest::Client;
+use crate::helpers::ExternalClientRegistry;
+use crate::third_party::LoadedThirdParty;
 use sea_orm::{EntityTrait, TransactionTrait};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
-use crate::helpers::ExternalClientRegistry;
 
 impl MalojaDB {
     /// Returns all configured servers, whether they can be used for anything or not, as a map from their ID.
@@ -35,7 +33,7 @@ impl MalojaDB {
     pub async fn get_thirdparty_server(
         &self,
         id: u32,
-        registry: Option<Arc<ExternalClientRegistry>>
+        registry: Option<Arc<ExternalClientRegistry>>,
     ) -> Result<Option<Box<dyn LoadedThirdParty>>, MalojaError> {
         let server = ThirdParty::find_by_id(id).one(&self.connection).await?;
 

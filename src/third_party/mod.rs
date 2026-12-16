@@ -1,11 +1,9 @@
 use crate::AppState;
 use crate::database::errors::MalojaError;
+use crate::helpers::ExternalClient;
 use reqwest::Url;
 use sea_orm::prelude::async_trait::async_trait;
 use std::collections::HashMap;
-use tokio::sync::{Mutex, RwLock};
-use tokio::time::{Duration, Instant, sleep_until};
-use crate::helpers::ExternalClient;
 
 pub mod audiodb;
 pub mod deezer;
@@ -47,7 +45,7 @@ pub trait CanFetchArtistArtwork: LoadedThirdParty {
     async fn fetch_artist_artwork(
         &self,
         client: ExternalClient,
-        artist_name: &String
+        artist_name: &String,
     ) -> Result<Option<Url>, MalojaError>;
 }
 

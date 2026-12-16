@@ -1,3 +1,4 @@
+use super::error::Query;
 use crate::AppState;
 use crate::configuration::config::MalojaConfig;
 use crate::database::repository::auth::auth_check::Authorization;
@@ -19,7 +20,6 @@ use axum_extra::headers::UserAgent;
 use serde::Deserialize;
 use std::sync::Arc;
 use time::SignedDuration;
-use super::error::{Query, Path};
 
 const SESSION_COOKIE: &str = "session";
 

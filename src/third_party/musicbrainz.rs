@@ -1,13 +1,13 @@
 use crate::database::errors::MalojaError;
+use crate::helpers::ExternalClient;
 use crate::third_party::{CanFetchAlbumArtwork, CanFetchTrackArtwork, LoadedThirdParty};
 use itertools::Itertools;
-use reqwest::{Client, Response, StatusCode};
+use log::debug;
+use reqwest::{Response, StatusCode};
 use sea_orm::prelude::async_trait::async_trait;
 use serde::Deserialize;
 use std::time::Duration;
-use log::debug;
 use url::Url;
-use crate::helpers::ExternalClient;
 
 #[derive(Clone)]
 pub struct MusicBrainz {
@@ -62,7 +62,11 @@ impl MusicBrainz {
         })
     }
 
-    async fn make_coverartarchive_request(&self, client: ExternalClient, mbid: &MBID) -> Result<Option<Url>, MalojaError> {
+    async fn make_coverartarchive_request(
+        &self,
+        client: ExternalClient,
+        mbid: &MBID,
+    ) -> Result<Option<Url>, MalojaError> {
         let mut url = Url::parse("https://coverartarchive.org/release/").expect("Static url");
         url = url.join(&mbid.0).unwrap();
         let response = client.get(url.clone())?.query(&[("fmt", "json")]).send().await?;
@@ -84,8 +88,8 @@ impl MusicBrainz {
                 return Err(MalojaError::ThirdPartyUpstreamError {
                     message: format!("Unhandled Status: {}", other.as_u16()),
                     url: Some(url),
-                })
-            },
+                });
+            }
         }
     }
 }
@@ -116,7 +120,8 @@ impl CanFetchAlbumArtwork for MusicBrainz {
         let artists_string = artists.iter().map(|a| format!("artist:\"{}\"", a)).join(" ");
         let title_string = format!("release:\"{}\"", title);
         let search_string = format!("{} {}", title_string, artists_string);
-        let response = self.make_request(client.clone(), Endpoint::Release, search_string.clone()).await?;
+        let response =
+            self.make_request(client.clone(), Endpoint::Release, search_string.clone()).await?;
         let data: ListenBrainzResponseRelease = response.json().await?;
 
         if let Some(release) = data.releases.first() {
@@ -139,7 +144,8 @@ impl CanFetchTrackArtwork for MusicBrainz {
         let artists_string = artists.iter().map(|a| format!("artist:\"{}\"", a)).join(" ");
         let title_string = format!("recording:\"{}\"", title);
         let search_string = format!("{} {}", title_string, artists_string);
-        let response = self.make_request(client.clone(), Endpoint::Recording, search_string).await?;
+        let response =
+            self.make_request(client.clone(), Endpoint::Recording, search_string).await?;
         let data: ListenBrainzResponseRecording = response.json().await?;
 
         if let Some(recording) = data.recordings.first()

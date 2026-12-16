@@ -1,13 +1,13 @@
-use std::collections::HashMap;
-use std::sync::{Arc};
-use std::time::Duration;
-use reqwest::{Client, RequestBuilder};
-use tokio::sync::{Mutex, RwLock};
-use tokio::time::{sleep_until, Instant};
-use url::Url;
 use crate::database::errors::MalojaError;
 use crate::helpers::domain_allow_list::DomainAllowList;
 use crate::third_party::USER_AGENT;
+use reqwest::{Client, RequestBuilder};
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::sync::{Mutex, RwLock};
+use tokio::time::{Instant, sleep_until};
+use url::Url;
 
 /// Wrapper HTTP client that restricts itself to a given domain
 /// allow list, and optionally blocks local requests
@@ -46,7 +46,13 @@ impl ExternalClientRegistry {
     pub fn new() -> Self {
         Self(RwLock::new(HashMap::new()))
     }
-    pub async fn set(&self, id: u32, allowed_domains: DomainAllowList, allow_local: bool, rate_limiter: RateLimiter) {
+    pub async fn set(
+        &self,
+        id: u32,
+        allowed_domains: DomainAllowList,
+        allow_local: bool,
+        rate_limiter: RateLimiter,
+    ) {
         let client = ExternalClient::new(allowed_domains, allow_local);
         let gate = ExternalClientGate { client, rate_limiter };
         self.0.write().await.insert(id, Arc::new(gate));
@@ -59,18 +65,26 @@ impl ExternalClientRegistry {
         if let Some(gate) = gate {
             gate.rate_limiter.wait().await;
             Some(gate.client.clone())
-        }
-        else {
+        } else {
             None
         }
     }
 
-    pub async fn set_or_update(&self, id: u32, allowed_domains: DomainAllowList, allow_local: bool, wait_duration: Option<Duration>) {
+    pub async fn set_or_update(
+        &self,
+        id: u32,
+        allowed_domains: DomainAllowList,
+        allow_local: bool,
+        wait_duration: Option<Duration>,
+    ) {
         let gate = self.0.read().await.get(&id).cloned();
         if let Some(gate) = gate {
-            if gate.rate_limiter.wait == wait_duration || gate.client.allow_local == allow_local || gate.client.allowed_domains == allowed_domains {
+            if gate.rate_limiter.wait == wait_duration
+                || gate.client.allow_local == allow_local
+                || gate.client.allowed_domains == allowed_domains
+            {
                 // no need to update
-                return
+                return;
             }
         }
         // if none there or we need to update
@@ -87,12 +101,10 @@ impl ExternalClient {
     pub fn get(&self, url: Url) -> Result<RequestBuilder, MalojaError> {
         if !self.allowed_domains.check_url(&url) {
             Err(MalojaError::ThirdPartyDomainPermissionError { url })
-        }
-        else {
+        } else {
             let request_builder = self.client.get(url);
             Ok(request_builder)
         }
-        
     }
 }
 
@@ -122,6 +134,5 @@ impl RateLimiter {
             }
             None => {}
         }
-
     }
 }

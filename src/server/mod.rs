@@ -1,3 +1,4 @@
+mod error;
 pub mod filters;
 mod images;
 mod notifications;
@@ -5,13 +6,13 @@ mod pages;
 mod pages_admin;
 mod pages_admin_post;
 mod web_auth;
-mod error;
 
 use crate::api::mount_apis;
 use crate::configuration::app_state::AppState;
 use crate::entity::{Album, Artist, Track};
+use crate::server::error::not_found;
 use crate::server::web_auth::{check_web_auth, require_web_auth};
-use axum::http::{HeaderValue, StatusCode, Uri, header};
+use axum::http::{HeaderValue, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Router, middleware};
@@ -21,7 +22,6 @@ use pages_admin::*;
 use pages_admin_post::*;
 use rust_embed::RustEmbed;
 use tower_http::set_header::SetResponseHeaderLayer;
-use crate::server::error::not_found;
 
 pub async fn run_server(state: &AppState) -> Result<(), std::io::Error> {
     // we pass state here only for the weird middleware, not yet to finish the app

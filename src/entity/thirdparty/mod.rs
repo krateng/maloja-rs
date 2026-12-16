@@ -1,10 +1,5 @@
-use itertools::Itertools;
-use sea_orm::{ColumnFromStrErr, DeriveActiveEnum, DeriveValueType, EnumIter, TryGetable};
+use sea_orm::{DeriveActiveEnum, EnumIter};
 use serde::Serialize;
-use std::collections::HashSet;
-use std::fmt::{Display, Formatter};
-use std::str::FromStr;
-use url::Host;
 
 pub mod server;
 
@@ -19,5 +14,3 @@ pub enum ThirdPartyApiKind {
     MusicBrainzWS,
     Subsonic,
 }
-
-

@@ -1,6 +1,7 @@
 use crate::configuration::config::{MalojaConfig, get_config_file_path};
 use crate::database::errors::MalojaError;
 use crate::database::repository::MalojaDB;
+use crate::helpers::ExternalClientRegistry;
 use crate::images_worker::JobQueue;
 use confique::Config;
 use log::warn;
@@ -9,7 +10,6 @@ use std::fs::{OpenOptions, exists, remove_file};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::{env, fs};
-use crate::helpers::ExternalClientRegistry;
 
 #[derive(Clone)]
 pub struct AppState {

@@ -1,11 +1,11 @@
+use crate::database::errors::{MalojaError, info_from_path_rejection, info_from_query_rejection};
+use crate::server::pages::SharedPage;
 use askama::Template;
 use axum::extract::FromRequestParts;
-use axum::http::request::Parts;
 use axum::http::StatusCode;
+use axum::http::request::Parts;
 use axum::response::{Html, IntoResponse, Response};
 use serde::de::DeserializeOwned;
-use crate::database::errors::{info_from_query_rejection, MalojaError, info_from_path_rejection};
-use crate::server::pages::SharedPage;
 
 /// Error wrapper for the web server - should render as an HTML error page
 pub(super) struct WebError(MalojaError);
@@ -69,7 +69,6 @@ pub fn not_found() -> Response {
 }
 
 // custom extractors to return real error pages even if it fails early
-
 
 /// Wrapper around [`axum::extract::Path`] that turns rejections into Maloja Web Errors
 pub(super) struct Path<T>(pub T);

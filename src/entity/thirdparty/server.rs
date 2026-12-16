@@ -1,13 +1,12 @@
 use crate::entity::thirdparty::ThirdPartyApiKind;
+use crate::helpers::DomainAllowList;
 use crate::third_party::LoadedThirdParty;
 use crate::third_party::audiodb::AudioDB;
 use crate::third_party::deezer::Deezer;
 use crate::third_party::musicbrainz::MusicBrainz;
 use crate::third_party::opensubsonic::OpenSubsonic;
-use reqwest::Client;
 use sea_orm::entity::prelude::*;
 use sea_orm::{ActiveModelBehavior, DeriveEntityModel, NotSet, Set};
-use crate::helpers::DomainAllowList;
 
 #[derive(Eq, PartialEq, Debug, Clone, DeriveEntityModel)]
 #[sea_orm(table_name = "thirdparty_servers")]
@@ -93,8 +92,7 @@ pub fn default_thirdparties() -> Vec<ActiveModel> {
             api_kind: Set(ThirdPartyApiKind::Deezer),
             seconds_per_request: Set(1),
             valid_domains: Set(DomainAllowList::from_static_strings_drop_invalid(&[
-                "dzcdn.net",
-                "deezer.com",
+                "dzcdn.net", "deezer.com",
             ])),
             url: Set("https://api.deezer.com/".to_string()),
             api_key: Set(None),

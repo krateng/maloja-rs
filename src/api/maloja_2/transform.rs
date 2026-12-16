@@ -1,10 +1,19 @@
 //! Transformations between internal read/write structs and API definitions.
 // a lot of boilerplate for what is exactly the same struct, but we want the
 // api definitions fixed outside the crate and not use them internally
-use maloja_dto::api::v2::get::{Album, Artist, ArtistContext, Scrobble, Track, ChartsEntry as APIChartsEntry, PerformanceEntry as APIPerformanceEntry, PulseEntry as APIPulseEntry, TopEntry as APITopEntry};
-use maloja_dto::api::v2::post::{EmbeddedAlbumWrite, EmbeddedContextArtistWrite, EmbeddedTrackWrite, ScrobbleWrite};
 use crate::database::views::{ChartsEntry, PerformanceEntry, PulseEntry, TopEntry};
-use crate::entity::{AlbumRead, AlbumWrite, ArtistRead, ArtistReadContext, ArtistWriteContext, ScrobbleRead, TrackRead, TrackWrite};
+use crate::entity::{
+    AlbumRead, AlbumWrite, ArtistRead, ArtistReadContext, ArtistWriteContext, ScrobbleRead,
+    TrackRead, TrackWrite,
+};
+use maloja_dto::api::v2::get::{
+    Album, Artist, ArtistContext, ChartsEntry as APIChartsEntry,
+    PerformanceEntry as APIPerformanceEntry, PulseEntry as APIPulseEntry, Scrobble,
+    TopEntry as APITopEntry, Track,
+};
+use maloja_dto::api::v2::post::{
+    EmbeddedAlbumWrite, EmbeddedContextArtistWrite, EmbeddedTrackWrite, ScrobbleWrite,
+};
 
 impl From<ScrobbleWrite> for crate::entity::scrobble::ScrobbleWrite {
     fn from(scrobble: ScrobbleWrite) -> Self {

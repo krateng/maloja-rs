@@ -82,7 +82,8 @@ pub async fn set_remote_file<T: EntityWithArtwork>(
     {
         debug!("Fetching {} for caching...", &url);
         // this is just to have a client for this service in case there hasnt been one setup
-        let _ = state.db.get_thirdparty_server(source_id, Some(state.client_registry.clone())).await?;
+        let _ =
+            state.db.get_thirdparty_server(source_id, Some(state.client_registry.clone())).await?;
         let client = state.client_registry.get(source_id).await.expect("Just set it up");
         let response = client.get(url.clone())?.send().await?;
         let identifier = FileIdentifier::new();

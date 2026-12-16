@@ -1,10 +1,9 @@
 use crate::database::errors::MalojaError;
+use crate::helpers::ExternalClient;
 use crate::third_party::{CanFetchArtistArtwork, LoadedThirdParty};
-use reqwest::Client;
 use sea_orm::prelude::async_trait::async_trait;
 use serde::Deserialize;
 use url::Url;
-use crate::helpers::ExternalClient;
 
 #[derive(Clone)]
 pub struct AudioDB {
@@ -31,7 +30,11 @@ impl LoadedThirdParty for AudioDB {
 
 #[async_trait]
 impl CanFetchArtistArtwork for AudioDB {
-    async fn fetch_artist_artwork(&self, client: ExternalClient, artist_name: &String) -> Result<Option<Url>, MalojaError> {
+    async fn fetch_artist_artwork(
+        &self,
+        client: ExternalClient,
+        artist_name: &String,
+    ) -> Result<Option<Url>, MalojaError> {
         let response = client
             .get(self.base_url.join(&format!("json/{}/search.php", &self.api_key)).unwrap())?
             .query(&[("s", artist_name)])

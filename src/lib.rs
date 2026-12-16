@@ -9,13 +9,13 @@ mod api;
 mod configuration;
 mod database;
 mod entity;
+pub mod helpers;
 pub mod images;
 pub mod images_worker;
 pub mod server;
 pub mod third_party;
 mod timeranges;
 mod uri;
-pub mod helpers;
 
 #[cfg(test)]
 mod tests;

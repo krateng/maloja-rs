@@ -1,17 +1,15 @@
 //! Logic to turn errors that might bubble up from anywhere in the Application into proper HTTP
 //! responses using our body schema and the appropriate status codes.
 //! We also intercept Axum's extractors to turn them into the same response schema.
-use axum::extract::FromRequestParts;
-use axum::extract::path::ErrorKind;
-use axum::extract::rejection::{FailedToDeserializeQueryString, PathRejection, QueryRejection};
-use axum::http::request::Parts;
-use axum::http::StatusCode;
+use crate::database::errors::{MalojaError, info_from_path_rejection, info_from_query_rejection};
 use axum::Json;
+use axum::extract::FromRequestParts;
+use axum::http::StatusCode;
+use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
-use serde::de::DeserializeOwned;
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 use utoipa::ToSchema;
-use crate::database::errors::{info_from_path_rejection, MalojaError, info_from_query_rejection};
 
 #[derive(Serialize, ToSchema)]
 #[schema(title = "Error")]
@@ -39,14 +37,11 @@ impl IntoResponse for APIError {
         let info = self.0.info();
         (
             info.http_code,
-            Json(APIErrorBody {
-                error_type: info.short_name,
-                description: info.description,
-            })
-        ).into_response()
+            Json(APIErrorBody { error_type: info.short_name, description: info.description }),
+        )
+            .into_response()
     }
 }
-
 
 // custom extractors to turn axums rejections into our own API errors
 
@@ -66,10 +61,13 @@ where
 
             Err(rejection) => {
                 let info = info_from_path_rejection(rejection);
-                Err((info.http_code, Json(APIErrorBody {
-                    error_type: info.short_name,
-                    description: info.description,
-                })))
+                Err((
+                    info.http_code,
+                    Json(APIErrorBody {
+                        error_type: info.short_name,
+                        description: info.description,
+                    }),
+                ))
             }
         }
     }
@@ -90,10 +88,13 @@ where
             Ok(value) => Ok(Self(value.0)),
             Err(rejection) => {
                 let info = info_from_query_rejection(rejection);
-                Err((info.http_code, Json(APIErrorBody {
-                    error_type: info.short_name,
-                    description: info.description,
-                })))
+                Err((
+                    info.http_code,
+                    Json(APIErrorBody {
+                        error_type: info.short_name,
+                        description: info.description,
+                    }),
+                ))
             }
         }
     }

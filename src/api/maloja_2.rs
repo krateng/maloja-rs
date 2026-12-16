@@ -2,6 +2,7 @@ mod errors;
 mod transform;
 
 use crate::api::ScrobbleAPI;
+use crate::api::maloja_2::errors::{APIError, APIErrorBody, Path, Query, notfound};
 use crate::configuration::app_state::AppState;
 use crate::database::repository::auth::types::MalojaToken;
 use crate::uri::{
@@ -9,7 +10,7 @@ use crate::uri::{
     QueryTimerange, QueryTimesteps,
 };
 use axum::Json;
-use axum::extract::{State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::any;
 use axum_extra::TypedHeader;
@@ -20,14 +21,11 @@ use maloja_dto::api::v2::get::{
     PerformanceEntry as APIPerformanceEntry, PulseEntry as APIPulseEntry, Scrobble,
     TopEntry as APITopEntry, Track,
 };
-use maloja_dto::api::v2::post::{
-    ScrobbleWrite,
-};
+use maloja_dto::api::v2::post::ScrobbleWrite;
 use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
 use utoipa::{Modify, OpenApi};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
-use crate::api::maloja_2::errors::{notfound, APIErrorBody, APIError, Path, Query};
 
 pub const API: ScrobbleAPI =
     ScrobbleAPI { prefix: "/maloja_2", tag: "Maloja v2", register: register_routes };

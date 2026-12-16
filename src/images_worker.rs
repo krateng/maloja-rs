@@ -34,7 +34,8 @@ impl ImageFetchJob {
             return Ok(());
         };
         // get a client, setup a new gate if needed
-        let client = state.client_registry.get(self.source_id).await.expect("Literally just set that up");
+        let client =
+            state.client_registry.get(self.source_id).await.expect("Literally just set that up");
         // now we have the client that the consuming fetcher can freely use - we only enforce rate
         // limits on calls to the fetcher, the individual fetcher could theoretically make many
         // requests to the same API - this is up to the implementation

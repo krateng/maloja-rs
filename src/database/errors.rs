@@ -1,9 +1,9 @@
+use axum::extract::path::ErrorKind;
+use axum::extract::rejection::{PathRejection, QueryRejection};
 use image::ImageError;
+use reqwest::StatusCode;
 use serde::Serialize;
 use std::path::PathBuf;
-use axum::extract::path::ErrorKind;
-use axum::extract::rejection::{QueryRejection, PathRejection};
-use reqwest::StatusCode;
 use strum::Display;
 use url::Url;
 
@@ -48,7 +48,7 @@ pub enum MalojaError {
     ThirdPartyUpstreamError { message: String, url: Option<Url> },
     /// Third party connector needed a blocked domain
     #[strum(to_string = "Domain of {url} not on allowlist")]
-    ThirdPartyDomainPermissionError { url: Url }
+    ThirdPartyDomainPermissionError { url: Url },
 }
 
 impl std::error::Error for MalojaError {}
@@ -92,7 +92,6 @@ impl From<image::ImageError> for MalojaError {
     }
 }
 
-
 pub struct OutFacingErrorInfo {
     pub http_code: StatusCode,
     pub short_name: &'static str,
@@ -102,32 +101,77 @@ pub struct OutFacingErrorInfo {
 impl MalojaError {
     pub fn info(&self) -> OutFacingErrorInfo {
         let (code, name, desc) = match self {
-            MalojaError::ArtistNotFound { id } => (StatusCode::NOT_FOUND, "ArtistNotFound", format!("No artist found for ID {}", id) ),
-            MalojaError::TrackNotFound { id } => (StatusCode::NOT_FOUND, "TrackNotFound", format!("No track for ID {}", id) ),
-            MalojaError::AlbumNotFound { id } => (StatusCode::NOT_FOUND, "AlbumNotFound", format!("No album for ID {}", id) ),
-            MalojaError::EntityNotFound { id } => (StatusCode::NOT_FOUND, "EntityNotFound", format!("No entity for ID {}", id) ),
-            MalojaError::MissingField { field } => (StatusCode::UNPROCESSABLE_ENTITY, "MissingField", format!("Missing field: {}", field)),
-            MalojaError::DatabaseConnectionError { message } => (StatusCode::INTERNAL_SERVER_ERROR, "DatabaseConnectionError", format!("{}", message)),
-            MalojaError::DatabaseError { message, sql_err } => (StatusCode::INTERNAL_SERVER_ERROR, "DatabaseError", format!("{}", message)),
-            MalojaError::FilesystemError { message, path } => (StatusCode::INTERNAL_SERVER_ERROR, "FilesystemError", format!("{}", message)),
-            MalojaError::ParseError { message } => (StatusCode::BAD_REQUEST, "ParseError", format!("{}", message)),
-            MalojaError::ImageError { message } => (StatusCode::INTERNAL_SERVER_ERROR, "ImageError", format!("{}", message)),
-            MalojaError::InternalError { message } => (StatusCode::INTERNAL_SERVER_ERROR, "InternalError", format!("{}", message)),
-            MalojaError::TimeError { message } => (StatusCode::INTERNAL_SERVER_ERROR, "TimeError", format!("{}", message)),
-            MalojaError::QueryError { message } => (StatusCode::BAD_REQUEST, "QueryError", format!("{}", message)),
-            MalojaError::AuthError { message } => (StatusCode::UNAUTHORIZED, "AuthError", format!("{}", message)),
-            MalojaError::PermissionError { message } => (StatusCode::FORBIDDEN, "PermissionError", format!("{}", message)),
-            MalojaError::PasswordError => (StatusCode::UNPROCESSABLE_ENTITY, "PasswordError", format!("Invalid Password")),
-            MalojaError::ThirdPartyConfigError { missing_fields } => (StatusCode::INTERNAL_SERVER_ERROR, "ThirdPartyConfigError", format!("Missing Fields: {}", missing_fields.join(","))),
-            MalojaError::ThirdPartyUpstreamError { message, url } => (StatusCode::BAD_GATEWAY, "ThirdPartyUpstreamError", format!("{}", message)),
-            MalojaError::ThirdPartyDomainPermissionError { url } => (StatusCode::FORBIDDEN, "ThirdPartyDomainPermissionError", format!("Tried to connect to {} which is not on the domain allow list", url.to_string()))
+            MalojaError::ArtistNotFound { id } => {
+                (StatusCode::NOT_FOUND, "ArtistNotFound", format!("No artist found for ID {}", id))
+            }
+            MalojaError::TrackNotFound { id } => {
+                (StatusCode::NOT_FOUND, "TrackNotFound", format!("No track for ID {}", id))
+            }
+            MalojaError::AlbumNotFound { id } => {
+                (StatusCode::NOT_FOUND, "AlbumNotFound", format!("No album for ID {}", id))
+            }
+            MalojaError::EntityNotFound { id } => {
+                (StatusCode::NOT_FOUND, "EntityNotFound", format!("No entity for ID {}", id))
+            }
+            MalojaError::MissingField { field } => (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "MissingField",
+                format!("Missing field: {}", field),
+            ),
+            MalojaError::DatabaseConnectionError { message } => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "DatabaseConnectionError",
+                format!("{}", message),
+            ),
+            MalojaError::DatabaseError { message, sql_err } => {
+                (StatusCode::INTERNAL_SERVER_ERROR, "DatabaseError", format!("{}", message))
+            }
+            MalojaError::FilesystemError { message, path } => {
+                (StatusCode::INTERNAL_SERVER_ERROR, "FilesystemError", format!("{}", message))
+            }
+            MalojaError::ParseError { message } => {
+                (StatusCode::BAD_REQUEST, "ParseError", format!("{}", message))
+            }
+            MalojaError::ImageError { message } => {
+                (StatusCode::INTERNAL_SERVER_ERROR, "ImageError", format!("{}", message))
+            }
+            MalojaError::InternalError { message } => {
+                (StatusCode::INTERNAL_SERVER_ERROR, "InternalError", format!("{}", message))
+            }
+            MalojaError::TimeError { message } => {
+                (StatusCode::INTERNAL_SERVER_ERROR, "TimeError", format!("{}", message))
+            }
+            MalojaError::QueryError { message } => {
+                (StatusCode::BAD_REQUEST, "QueryError", format!("{}", message))
+            }
+            MalojaError::AuthError { message } => {
+                (StatusCode::UNAUTHORIZED, "AuthError", format!("{}", message))
+            }
+            MalojaError::PermissionError { message } => {
+                (StatusCode::FORBIDDEN, "PermissionError", format!("{}", message))
+            }
+            MalojaError::PasswordError => {
+                (StatusCode::UNPROCESSABLE_ENTITY, "PasswordError", format!("Invalid Password"))
+            }
+            MalojaError::ThirdPartyConfigError { missing_fields } => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "ThirdPartyConfigError",
+                format!("Missing Fields: {}", missing_fields.join(",")),
+            ),
+            MalojaError::ThirdPartyUpstreamError { message, url } => {
+                (StatusCode::BAD_GATEWAY, "ThirdPartyUpstreamError", format!("{}", message))
+            }
+            MalojaError::ThirdPartyDomainPermissionError { url } => (
+                StatusCode::FORBIDDEN,
+                "ThirdPartyDomainPermissionError",
+                format!(
+                    "Tried to connect to {} which is not on the domain allow list",
+                    url.to_string()
+                ),
+            ),
         };
 
-        OutFacingErrorInfo {
-            http_code: code,
-            short_name: name,
-            description: desc,
-        }
+        OutFacingErrorInfo { http_code: code, short_name: name, description: desc }
     }
 }
 
@@ -149,20 +193,18 @@ pub fn info_from_query_rejection(rejection: QueryRejection) -> OutFacingErrorInf
 }
 pub fn info_from_path_rejection(rejection: PathRejection) -> OutFacingErrorInfo {
     match rejection {
-        PathRejection::FailedToDeserializePathParams(inner) => {
-            match inner.kind() {
-                ErrorKind::ParseErrorAtKey { key, .. } => OutFacingErrorInfo {
-                    http_code: StatusCode::BAD_REQUEST,
-                    short_name: "PathParseError",
-                    description: format!("Key <{}> could not be parsed", key),
-                },
-                _ => OutFacingErrorInfo {
-                    http_code: StatusCode::BAD_REQUEST,
-                    short_name: "PathParseError",
-                    description: "Parameters could not be parsed".to_string(),
-                }
-            }
-        }
+        PathRejection::FailedToDeserializePathParams(inner) => match inner.kind() {
+            ErrorKind::ParseErrorAtKey { key, .. } => OutFacingErrorInfo {
+                http_code: StatusCode::BAD_REQUEST,
+                short_name: "PathParseError",
+                description: format!("Key <{}> could not be parsed", key),
+            },
+            _ => OutFacingErrorInfo {
+                http_code: StatusCode::BAD_REQUEST,
+                short_name: "PathParseError",
+                description: "Parameters could not be parsed".to_string(),
+            },
+        },
         PathRejection::MissingPathParams(_error) => OutFacingErrorInfo {
             http_code: StatusCode::BAD_REQUEST,
             short_name: "PathParseError",
@@ -172,6 +214,6 @@ pub fn info_from_path_rejection(rejection: PathRejection) -> OutFacingErrorInfo 
             http_code: StatusCode::INTERNAL_SERVER_ERROR,
             short_name: "PathParseError",
             description: "Unknown error while parsing path parameters".to_string(),
-        }
+        },
     }
 }
