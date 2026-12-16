@@ -10,13 +10,14 @@ pub struct Model {
     #[sea_orm(primary_key, auto_increment = true)]
     pub id: u32,
 
+    // TODO: https://github.com/SeaQL/sea-orm/issues/3258
     // 1 if local
-    #[sea_orm(unique_key = "artist_per source")]
+    #[sea_orm(unique_key = "artist_per_source")]
     #[sea_orm(unique_key = "album_per_source")]
     #[sea_orm(unique_key = "track_per_source")]
     pub source_id: u32,
 
-    #[sea_orm(unique_key = "artist_per source")]
+    #[sea_orm(unique_key = "artist_per_source")]
     pub artist_id: Option<u32>,
     #[sea_orm(unique_key = "album_per_source")]
     pub album_id: Option<u32>,

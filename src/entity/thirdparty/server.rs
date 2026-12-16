@@ -3,6 +3,7 @@ use crate::third_party::LoadedThirdParty;
 use crate::third_party::audiodb::AudioDB;
 use crate::third_party::deezer::Deezer;
 use crate::third_party::musicbrainz::MusicBrainz;
+use crate::third_party::opensubsonic::OpenSubsonic;
 use reqwest::Client;
 use sea_orm::entity::prelude::*;
 use sea_orm::{ActiveModelBehavior, DeriveEntityModel, NotSet, Set};
@@ -48,6 +49,10 @@ impl Model {
             ThirdPartyApiKind::Deezer => {
                 let dz = Deezer::new(self.url.parse().unwrap());
                 Some(Box::new(dz))
+            }
+            ThirdPartyApiKind::Subsonic => {
+                let os = OpenSubsonic::new(self.url.parse().unwrap(), self.api_key.clone()?);
+                Some(Box::new(os))
             }
             ThirdPartyApiKind::Local => None,
             _ => todo!(),

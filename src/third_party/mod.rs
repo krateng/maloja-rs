@@ -10,6 +10,7 @@ use crate::helpers::ExternalClient;
 pub mod audiodb;
 pub mod deezer;
 pub mod musicbrainz;
+pub mod opensubsonic;
 
 pub const USER_AGENT: &str = "Maloja Scrobble Server";
 
@@ -44,7 +45,7 @@ pub trait CanFetchAlbumArtwork: LoadedThirdParty {
 #[async_trait]
 pub trait CanFetchArtistArtwork: LoadedThirdParty {
     async fn fetch_artist_artwork(
-        &self, 
+        &self,
         client: ExternalClient,
         artist_name: &String
     ) -> Result<Option<Url>, MalojaError>;
